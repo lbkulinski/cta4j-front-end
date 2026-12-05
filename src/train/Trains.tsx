@@ -118,7 +118,8 @@ function compareArrivals(arrival0: StationArrival, arrival1: StationArrival) {
 
     const order0 = destinationOrder.get(arrival0.destinationName) ?? 99;
     const order1 = destinationOrder.get(arrival1.destinationName) ?? 99;
-    const destinationComparison = order0 - order1;
+    // Unlisted destinations share a rank, so fall back to the name to keep each one's arrivals together
+    const destinationComparison = order0 - order1 || arrival0.destinationName.localeCompare(arrival1.destinationName);
 
     if (destinationComparison !== 0) {
         return destinationComparison;

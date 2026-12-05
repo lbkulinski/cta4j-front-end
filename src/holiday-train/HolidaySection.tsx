@@ -4,6 +4,7 @@ import {ReactNode, useState} from 'react';
 export interface HolidayRow {
     key: string;
     name: string;
+    detail?: string;
     etaMinutes: number;
     approaching?: boolean;
     scheduled?: boolean;
@@ -110,9 +111,16 @@ export function HolidayCard({heading, meta, headerColor, headerTextColor = '#fff
                                     borderTop: i > 0 ? '1px solid #2a2a2a' : undefined,
                                 }}
                             >
-                                <Typography variant="body2" sx={{color: '#fff'}}>
-                                    {row.name}
-                                </Typography>
+                                <Box>
+                                    <Typography variant="body2" sx={{color: '#fff'}}>
+                                        {row.name}
+                                    </Typography>
+                                    {row.detail && (
+                                        <Typography variant="caption" sx={{color: 'text.secondary'}}>
+                                            {row.detail}
+                                        </Typography>
+                                    )}
+                                </Box>
                                 <Typography variant="body1" aria-label={`${label}${status}`} sx={{fontWeight: 700, color, whiteSpace: 'nowrap'}}>
                                     {label}
                                 </Typography>
