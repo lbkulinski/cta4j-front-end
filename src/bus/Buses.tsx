@@ -73,12 +73,6 @@ function getTable(arrivals: StopArrival[]) {
 }
 
 function compareBuses(arrival0: StopArrival, arrival1: StopArrival) {
-    const routeComparison = arrival0.route.localeCompare(arrival1.route);
-
-    if (routeComparison !== 0) {
-        return routeComparison;
-    }
-
     const destinationComparison = arrival0.destination.localeCompare(arrival1.destination);
 
     if (destinationComparison !== 0) {

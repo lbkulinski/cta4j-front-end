@@ -15,12 +15,6 @@ const routeToHexColor = new Map<string, string>([
 ]);
 
 function compareArrivals(arrival0: UpcomingTrainArrival, arrival1: UpcomingTrainArrival) {
-    const routeComparison = arrival0.route.localeCompare(arrival1.route);
-
-    if (routeComparison !== 0) {
-        return routeComparison;
-    }
-
     return new Date(arrival0.arrivalTime).getTime() - new Date(arrival1.arrivalTime).getTime();
 }
 
