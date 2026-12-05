@@ -15,7 +15,13 @@ const routeToHexColor = new Map<string, string>([
 ]);
 
 function compareArrivals(arrival0: UpcomingTrainArrival, arrival1: UpcomingTrainArrival) {
-    return new Date(arrival0.arrivalTime).getTime() - new Date(arrival1.arrivalTime).getTime();
+    const timeComparison = new Date(arrival0.arrivalTime).getTime() - new Date(arrival1.arrivalTime).getTime();
+
+    return timeComparison || arrival0.route.localeCompare(arrival1.route);
+}
+
+function toTitleCase(route: string) {
+    return route.charAt(0) + route.slice(1).toLowerCase();
 }
 
 const notRunning = (
@@ -66,24 +72,26 @@ function HolidayTrain() {
 
     const sortedData = [...train.arrivals].sort(compareArrivals);
 
-    const route = sortedData[0].route.toString();
+    const {route, destinationName} = sortedData[0];
 
-    const titleCaseRoute = route.charAt(0) + route.slice(1).toLowerCase();
+    // The header can only name one line and destination, so otherwise each row names its own
+    const mixed = sortedData.some((arrival) => arrival.route !== route || arrival.destinationName !== destinationName);
 
     const routeColor = routeToHexColor.get(route) ?? "#888";
 
     return (
         <HolidaySection title="Holiday Train">
             <HolidayCard
-                heading={`${sortedData[0].destinationName}-bound ${titleCaseRoute} Line`}
+                heading={mixed ? "Upcoming arrivals" : `${destinationName}-bound ${toTitleCase(route)} Line`}
                 meta={`Run ${run}`}
-                headerColor={routeColor}
-                headerTextColor={route === "YELLOW" ? "#000" : "#fff"}
+                headerColor={mixed ? "#58595b" : routeColor}
+                headerTextColor={!mixed && route === "YELLOW" ? "#000" : "#fff"}
                 columnLabel="Upcoming stations"
                 itemNoun="stations"
                 rows={sortedData.map((arrival) => ({
                     key: JSON.stringify(arrival),
                     name: arrival.stationName,
+                    detail: mixed ? `${toTitleCase(arrival.route)} Line to ${arrival.destinationName}` : undefined,
                     etaMinutes: arrival.etaMinutes,
                     approaching: arrival.approaching,
                     scheduled: arrival.scheduled,

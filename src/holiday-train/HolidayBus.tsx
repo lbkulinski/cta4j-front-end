@@ -4,7 +4,9 @@ import {AxiosError, isAxiosError} from "axios";
 import {HolidayCard, HolidayEmpty, HolidayMessage, HolidaySection} from "./HolidaySection.tsx";
 
 function compareArrivals(arrival0: UpcomingBusArrival, arrival1: UpcomingBusArrival) {
-    return new Date(arrival0.arrivalTime).getTime() - new Date(arrival1.arrivalTime).getTime();
+    const timeComparison = new Date(arrival0.arrivalTime).getTime() - new Date(arrival1.arrivalTime).getTime();
+
+    return timeComparison || arrival0.route.localeCompare(arrival1.route);
 }
 
 const notRunning = (
@@ -55,10 +57,15 @@ function HolidayBus() {
 
     const sortedData = [...bus.arrivals].sort(compareArrivals);
 
+    const {route, destination} = sortedData[0];
+
+    // The header can only name one route and destination, so otherwise each row names its own
+    const mixed = sortedData.some((arrival) => arrival.route !== route || arrival.destination !== destination);
+
     return (
         <HolidaySection title="Holiday Bus">
             <HolidayCard
-                heading={`${sortedData[0].destination}-bound Route ${sortedData[0].route}`}
+                heading={mixed ? "Upcoming arrivals" : `${destination}-bound Route ${route}`}
                 meta={`VID ${id}`}
                 headerColor="#58595b"
                 columnLabel="Upcoming stops"
@@ -66,6 +73,7 @@ function HolidayBus() {
                 rows={sortedData.map((arrival) => ({
                     key: JSON.stringify(arrival),
                     name: arrival.stopName,
+                    detail: mixed ? `Route ${arrival.route} to ${arrival.destination}` : undefined,
                     etaMinutes: arrival.etaMinutes,
                     delayed: arrival.delayed,
                 }))}
