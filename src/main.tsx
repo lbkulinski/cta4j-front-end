@@ -15,6 +15,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {AxiosError, isAxiosError} from "axios";
 import HolidayApp from "./holiday-train/HolidayApp.tsx";
 import ErrorPage from "./ErrorPage.tsx";
+import {legacyBuses, legacyHoliday, legacyHome, legacyTrains} from "./legacyRedirects.ts";
 
 const rollbarConfig = {
     accessToken: import.meta.env.VITE_ROLLBAR_ACCESS_TOKEN,
@@ -70,6 +71,23 @@ const router = createBrowserRouter([
         path: "/holiday",
         element: <HolidayApp />,
         errorElement: <ErrorPage />,
+    },
+    // Old bookmarks from the original static pages
+    {
+        path: "/trains.html",
+        loader: legacyTrains,
+    },
+    {
+        path: "/buses.html",
+        loader: legacyBuses,
+    },
+    {
+        path: "/holiday-train.html",
+        loader: legacyHoliday,
+    },
+    {
+        path: "/index.html",
+        loader: legacyHome,
     },
     {
         path: "*",

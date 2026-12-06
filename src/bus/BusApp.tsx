@@ -28,12 +28,16 @@ function abbreviateDirection(direction: string) {
 
 function BusApp() {
     useDocumentMetadata('cta4j — Bus Tracker', 'https://cta4j.com/buses');
+    // A selection in the URL (a shared or old bookmarked link) replaces the saved one outright. Mixing them could
+    // pair a linked route with a stop or direction saved for a different route.
+    const hasUrlSelection = ['routeId', 'direction', 'stopId'].some((name) => new URLSearchParams(window.location.search).has(name));
+
     const [routeId, setRouteId] = React.useState<string | null>(() => {
         const searchParams = new URLSearchParams(window.location.search);
 
         const urlRouteId = searchParams.get('routeId');
 
-        const localStorageRouteId = localStorage.getItem('routeId');
+        const localStorageRouteId = hasUrlSelection ? null : localStorage.getItem('routeId');
 
         return urlRouteId ?? localStorageRouteId;
     });
@@ -43,7 +47,7 @@ function BusApp() {
 
         const urlDirection = searchParams.get('direction');
 
-        const localStorageDirection = localStorage.getItem('direction');
+        const localStorageDirection = hasUrlSelection ? null : localStorage.getItem('direction');
 
         return urlDirection ?? localStorageDirection;
     });
@@ -53,7 +57,7 @@ function BusApp() {
 
         const urlStopId = searchParams.get('stopId');
 
-        const localStorageStopId = localStorage.getItem('stopId');
+        const localStorageStopId = hasUrlSelection ? null : localStorage.getItem('stopId');
 
         return urlStopId ?? localStorageStopId;
     });
