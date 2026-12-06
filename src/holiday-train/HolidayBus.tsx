@@ -33,7 +33,7 @@ function HolidayBus() {
     if (isLoading) {
         return (
             <HolidaySection title="Holiday Bus">
-                <HolidayCardSkeleton />
+                <HolidayCardSkeleton vehicle="Bus"/>
             </HolidaySection>
         );
     }

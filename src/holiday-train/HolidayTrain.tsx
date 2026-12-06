@@ -48,7 +48,7 @@ function HolidayTrain() {
     if (isLoading) {
         return (
             <HolidaySection title="Holiday Train">
-                <HolidayCardSkeleton />
+                <HolidayCardSkeleton vehicle="Train"/>
             </HolidaySection>
         );
     }

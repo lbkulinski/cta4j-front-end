@@ -1,6 +1,5 @@
-import {Box, Button, Paper, Typography} from '@mui/material';
+import {Box, Button, Paper, Skeleton, Typography} from '@mui/material';
 import {ReactNode, useState} from 'react';
-import {HolidayRowsSkeleton} from '../Skeletons.tsx';
 import UpdatedStatus from '../UpdatedStatus.tsx';
 
 export interface HolidayRow {
@@ -28,29 +27,41 @@ export function HolidaySection({title, children}: HolidaySectionProps) {
     );
 }
 
-export function HolidayCardSkeleton() {
+// Loading and not-running share one layout, and the skeleton wraps the real text, so the swap never changes the height.
+// The vehicles usually aren't running, so this is what most visitors see after the load.
+function HolidayNotice({vehicle, loading}: { vehicle: string; loading: boolean }) {
+    const wrap = (node: ReactNode, variant: 'text' | 'circular' = 'text') =>
+        loading ? <Skeleton variant={variant} sx={{mx: 'auto', '@media (prefers-reduced-motion: reduce)': {animation: 'none'}}}>{node}</Skeleton> : node;
+
     return (
-        <Paper sx={{backgroundColor: '#171717', border: '1px solid #2a2a2a', borderRadius: 2, overflow: 'hidden'}}>
-            <HolidayRowsSkeleton />
+        <Paper
+            {...(loading ? {role: 'status', 'aria-label': 'Loading arrivals'} : {})}
+            sx={{backgroundColor: '#171717', border: '1px solid #2a2a2a', borderRadius: 2, overflow: 'hidden'}}
+        >
+            <Box sx={candyCane}/>
+            <Box sx={{px: 2, py: 3, textAlign: 'center'}}>
+                {wrap(<Typography variant="h4" component="div" aria-hidden="true">❄️</Typography>, 'circular')}
+                {wrap(
+                    <Typography variant="body1" sx={{color: '#fff', fontWeight: 600, mt: 1}}>
+                        The Holiday {vehicle} is in the workshop
+                    </Typography>
+                )}
+                {wrap(
+                    <Typography variant="body2" sx={{color: 'text.secondary', mt: 0.5}}>
+                        It isn't running right now. Check back during the holiday season!
+                    </Typography>
+                )}
+            </Box>
         </Paper>
     );
 }
 
+export function HolidayCardSkeleton({vehicle}: { vehicle: string }) {
+    return <HolidayNotice vehicle={vehicle} loading/>;
+}
+
 export function HolidayEmpty({vehicle}: { vehicle: string }) {
-    return (
-        <Paper sx={{backgroundColor: '#171717', border: '1px solid #2a2a2a', borderRadius: 2, overflow: 'hidden'}}>
-            <Box sx={candyCane}/>
-            <Box sx={{px: 2, py: 3, textAlign: 'center'}}>
-                <Typography variant="h4" component="div" aria-hidden="true">❄️</Typography>
-                <Typography variant="body1" sx={{color: '#fff', fontWeight: 600, mt: 1}}>
-                    The Holiday {vehicle} is in the workshop
-                </Typography>
-                <Typography variant="body2" sx={{color: 'text.secondary', mt: 0.5}}>
-                    It isn't running right now. Check back during the holiday season!
-                </Typography>
-            </Box>
-        </Paper>
-    );
+    return <HolidayNotice vehicle={vehicle} loading={false}/>;
 }
 
 const candyCane = {

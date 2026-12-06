@@ -53,25 +53,3 @@ export function ArrivalCardsSkeleton({variant, cards = 1}: ArrivalCardsSkeletonP
 
 // Matches a holiday card with more than five stops: 6px candy-cane strip, header, five 40px rows (41px with
 // their divider) and the 37.5px "Show all" button. The header is 25.6px on phones and 28px from the sm breakpoint.
-export function HolidayRowsSkeleton({rows = 5}: { rows?: number }) {
-    return (
-        <Box role="status" aria-label="Loading arrivals" sx={calmSkeletons}>
-            <Box sx={{height: 6, background: 'repeating-linear-gradient(135deg, #B3000C 0 8px, #f5f5f5 8px 16px)'}} />
-            <Box sx={{height: {xs: 25.6, sm: 28}, backgroundColor: '#222', display: 'flex', alignItems: 'center', px: 1.5}}>
-                <Skeleton variant="text" width="50%" height={18} />
-            </Box>
-            {Array.from({length: rows}, (_, i) => (
-                <Box
-                    key={i}
-                    sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, px: 1.5, py: 1, borderTop: i > 0 ? '1px solid #2a2a2a' : undefined}}
-                >
-                    <Skeleton variant="text" width="45%" height={24} />
-                    <Skeleton variant="text" width={48} height={24} />
-                </Box>
-            ))}
-            <Box sx={{height: 37.5, borderTop: '1px solid #2a2a2a', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-                <Skeleton variant="text" width={140} height={20} />
-            </Box>
-        </Box>
-    );
-}
