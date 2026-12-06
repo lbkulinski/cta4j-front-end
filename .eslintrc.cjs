@@ -1,5 +1,6 @@
 module.exports = {
     env: { browser: true, es2020: true },
+    ignorePatterns: ['src/api/generated/'],
     extends: [
         'eslint:recommended',
         'plugin:@typescript-eslint/recommended',

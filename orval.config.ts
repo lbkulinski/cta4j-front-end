@@ -9,6 +9,7 @@ export default defineConfig({
             target: './src/api/generated/cta4j.ts',
             schemas: './src/api/generated/model',
             client: 'react-query',
+            httpClient: 'axios',
             override: {
                 mutator: {
                     path: './src/api/custom-instance.ts',
