@@ -45,7 +45,7 @@ function HolidayBus() {
 
         return (
             <HolidaySection title="Holiday Bus">
-                <StatusCard variant="error" title="Couldn't load Holiday Bus times" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                <StatusCard variant="error" title="Couldn't load Holiday Bus times" onRetry={() => refetch()} retrying={isFetching} alertsLink flush>
                     Something went wrong. Try again, or check CTA's service alerts.
                 </StatusCard>
             </HolidaySection>

@@ -14,6 +14,8 @@ interface StatusCardProps {
     retrying?: boolean;
     // Links to CTA's service alerts, for failures that might be caused by a CTA disruption
     alertsLink?: boolean;
+    // Drops the outer padding when the parent already provides it
+    flush?: boolean;
 }
 
 const accents = {
@@ -21,11 +23,11 @@ const accents = {
     empty: {color: '#666', icon: InfoOutlinedIcon},
 };
 
-export default function StatusCard({variant, title, children, onRetry, retrying = false, alertsLink = false}: StatusCardProps) {
+export default function StatusCard({variant, title, children, onRetry, retrying = false, alertsLink = false, flush = false}: StatusCardProps) {
     const {color, icon: Icon} = accents[variant];
 
     return (
-        <Box sx={{p: 1.5}}>
+        <Box sx={{p: flush ? 0 : 1.5}}>
             <Paper
                 role={variant === 'error' ? 'alert' : 'status'}
                 sx={{backgroundColor: '#171717', border: '1px solid #2a2a2a', borderRadius: 2, overflow: 'hidden'}}
