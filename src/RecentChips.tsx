@@ -74,7 +74,12 @@ export default function RecentChips({label, items, activeKey, onSelect, onRemove
                         clickable
                         variant={active ? 'filled' : 'outlined'}
                         aria-pressed={active}
-                        onClick={() => onSelect(item.key)}
+                        // Tapping the stop you're already on changes nothing, so don't count it as another use
+                        onClick={() => {
+                            if (!active) {
+                                onSelect(item.key);
+                            }
+                        }}
                         // Only the active chip can be removed, so the other targets stay large and uncluttered
                         onDelete={active ? () => onRemove(item.key) : undefined}
                         deleteIcon={<CloseIcon aria-label={`Remove ${item.label} from recent`} />}
@@ -87,6 +92,15 @@ export default function RecentChips({label, items, activeKey, onSelect, onRemove
                             scrollSnapAlign: 'start',
                             '& .MuiChip-label': {px: 2},
                             '& .MuiChip-deleteIcon': {fontSize: 20, mr: 1.25},
+                            // MUI tints a clickable chip on hover and focus, and on a phone that tint sticks after a tap.
+                            // Keep each state's look steady instead.
+                            '&.MuiChip-filled, &.MuiChip-filled:hover, &.MuiChip-filled:focus, &.MuiChip-filled:active': {
+                                backgroundColor: 'rgba(255, 255, 255, 0.16)',
+                            },
+                            '&.MuiChip-outlined:focus, &.MuiChip-outlined.Mui-focusVisible': {backgroundColor: 'transparent'},
+                            '@media (hover: none)': {
+                                '&.MuiChip-outlined:hover': {backgroundColor: 'transparent'},
+                            },
                         }}
                     />
                 );
