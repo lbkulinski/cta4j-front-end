@@ -5,7 +5,7 @@ import useDocumentMetadata from "../useDocumentMetadata.ts";
 import SectionBoundary from "../SectionBoundary.tsx";
 
 function HolidayApp() {
-    useDocumentMetadata('cta4j — Holiday Train', 'https://cta4j.com/holiday');
+    useDocumentMetadata('cta4j — Holiday Train & Bus', 'https://cta4j.com/holiday');
     return (
         <div style={{position: 'relative'}}>
             <Snow />
