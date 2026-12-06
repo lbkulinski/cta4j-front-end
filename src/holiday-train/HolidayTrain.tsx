@@ -72,26 +72,23 @@ function HolidayTrain() {
 
     const sortedData = [...train.arrivals].sort(compareArrivals);
 
+    // The header describes the next stop, so it follows the train if the line or destination changes
     const {route, destinationName} = sortedData[0];
-
-    // The header can only name one line and destination, so otherwise each row names its own
-    const mixed = sortedData.some((arrival) => arrival.route !== route || arrival.destinationName !== destinationName);
 
     const routeColor = routeToHexColor.get(route) ?? "#888";
 
     return (
         <HolidaySection title="Holiday Train">
             <HolidayCard
-                heading={mixed ? "Upcoming arrivals" : `${destinationName}-bound ${toTitleCase(route)} Line`}
+                heading={`${destinationName}-bound ${toTitleCase(route)} Line`}
                 meta={`Run ${run}`}
-                headerColor={mixed ? "#58595b" : routeColor}
-                headerTextColor={!mixed && route === "YELLOW" ? "#000" : "#fff"}
+                headerColor={routeColor}
+                headerTextColor={route === "YELLOW" ? "#000" : "#fff"}
                 columnLabel="Upcoming stations"
                 itemNoun="stations"
                 rows={sortedData.map((arrival) => ({
                     key: JSON.stringify(arrival),
                     name: arrival.stationName,
-                    detail: mixed ? `${toTitleCase(arrival.route)} Line to ${arrival.destinationName}` : undefined,
                     etaMinutes: arrival.etaMinutes,
                     approaching: arrival.approaching,
                     scheduled: arrival.scheduled,

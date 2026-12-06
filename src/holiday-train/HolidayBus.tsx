@@ -57,15 +57,13 @@ function HolidayBus() {
 
     const sortedData = [...bus.arrivals].sort(compareArrivals);
 
+    // The header describes the next stop, so it follows the bus if the route or destination changes
     const {route, destination} = sortedData[0];
-
-    // The header can only name one route and destination, so otherwise each row names its own
-    const mixed = sortedData.some((arrival) => arrival.route !== route || arrival.destination !== destination);
 
     return (
         <HolidaySection title="Holiday Bus">
             <HolidayCard
-                heading={mixed ? "Upcoming arrivals" : `${destination}-bound Route ${route}`}
+                heading={`${destination}-bound Route ${route}`}
                 meta={`VID ${id}`}
                 headerColor="#58595b"
                 columnLabel="Upcoming stops"
@@ -73,7 +71,6 @@ function HolidayBus() {
                 rows={sortedData.map((arrival) => ({
                     key: JSON.stringify(arrival),
                     name: arrival.stopName,
-                    detail: mixed ? `Route ${arrival.route} to ${arrival.destination}` : undefined,
                     etaMinutes: arrival.etaMinutes,
                     delayed: arrival.delayed,
                 }))}
