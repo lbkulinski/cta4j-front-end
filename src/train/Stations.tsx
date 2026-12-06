@@ -1,4 +1,5 @@
 import { Autocomplete, TextField } from '@mui/material';
+import { useRef } from 'react';
 import { Station, useGetStations } from '../api';
 import { AxiosError, isAxiosError } from 'axios';
 import StatusCard from '../StatusCard.tsx';
@@ -20,6 +21,8 @@ function Stations(props: StationsProps) {
     const { stationId, setStationId, onPick } = props;
 
     const { data, isLoading, isFetching, error, refetch } = useGetStations();
+
+    const inputRef = useRef<HTMLInputElement>(null);
 
     useReportError(error);
     
@@ -71,7 +74,7 @@ function Stations(props: StationsProps) {
         <Autocomplete
             sx={{ p: 1.5 }}
             size='small'
-            renderInput={(params) => <TextField {...params} label='Station' />}
+            renderInput={(params) => <TextField {...params} inputRef={inputRef} label='Station' />}
             options={options}
             value={selectedOption}
             getOptionLabel={(option) => option.label}
@@ -95,6 +98,9 @@ function Stations(props: StationsProps) {
                 setStationId(value.id);
 
                 onPick?.(value);
+
+                // Closes the on-screen keyboard; the choice is made
+                inputRef.current?.blur();
 
                 localStorage.setItem('stationId', String(value.id));
 

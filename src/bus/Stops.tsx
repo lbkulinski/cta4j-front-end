@@ -1,4 +1,5 @@
 import {Autocomplete, TextField} from '@mui/material';
+import {useEffect, useRef} from 'react';
 import {Stop, useGetStops} from '../api';
 import {AxiosError, isAxiosError} from 'axios';
 import StatusCard from '../StatusCard.tsx';
@@ -12,6 +13,8 @@ interface StopsProps {
     stopId: string | null;
     setStopId: (stopId: string | null) => void;
     onPick?: (stop: { id: string; label: string }) => void;
+    focusRequested?: boolean;
+    onFocused?: () => void;
 }
 
 interface Option {
@@ -20,7 +23,7 @@ interface Option {
 }
 
 function Stops(props: StopsProps) {
-    const { routeId, direction, stopId, setStopId, onPick } = props;
+    const { routeId, direction, stopId, setStopId, onPick, focusRequested, onFocused } = props;
 
     const normalizedRouteId = routeId ?? '';
 
@@ -33,6 +36,17 @@ function Stops(props: StopsProps) {
     });
 
     useReportError(error);
+
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    // Focusing opens the list (openOnFocus), so the previous picker can hand off to this one
+    useEffect(() => {
+        if (focusRequested && inputRef.current) {
+            inputRef.current.focus();
+
+            onFocused?.();
+        }
+    }, [focusRequested, data, onFocused]);
 
     const directionsUnavailable = useDirectionsUnavailable(routeId);
 
@@ -86,7 +100,8 @@ function Stops(props: StopsProps) {
         <Autocomplete
             sx={{ p: 1.5 }}
             size='small'
-            renderInput={(params) => <TextField {...params} label='Stop' />}
+            openOnFocus
+            renderInput={(params) => <TextField {...params} inputRef={inputRef} label='Stop' />}
             options={options}
             value={selectedOption}
             getOptionLabel={(option) => option.label}
@@ -108,6 +123,9 @@ function Stops(props: StopsProps) {
                 setStopId(value.id);
 
                 onPick?.(value);
+
+                // Closes the on-screen keyboard; the choice is made
+                inputRef.current?.blur();
                 
                 localStorage.setItem('stopId', String(value.id));
             }}

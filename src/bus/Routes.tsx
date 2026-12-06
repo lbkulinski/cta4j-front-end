@@ -10,6 +10,7 @@ interface RoutesProps {
     setRouteId: (routeId: string | null) => void;
     setDirection: (direction: string | null) => void;
     setStopId: (stopId: string | null) => void;
+    onPicked?: () => void;
 }
 
 interface Option {
@@ -18,7 +19,7 @@ interface Option {
 }
 
 function Routes(props: RoutesProps) {
-    const { routeId, setRouteId, setDirection, setStopId } = props;
+    const { routeId, setRouteId, setDirection, setStopId, onPicked } = props;
 
     const { data, isLoading, isFetching, error, refetch } = useGetRoutes();
 
@@ -104,6 +105,8 @@ function Routes(props: RoutesProps) {
                 setStopId(null);
 
                 localStorage.setItem('routeId', value.id);
+
+                onPicked?.();
 
                 window.history.replaceState(null, '', window.location.pathname);
             }}

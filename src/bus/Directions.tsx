@@ -1,4 +1,5 @@
 import { Autocomplete, TextField } from '@mui/material';
+import { useEffect, useRef } from 'react';
 import {useGetDirections} from '../api';
 import {AxiosError, isAxiosError} from 'axios';
 import StatusCard from '../StatusCard.tsx';
@@ -10,6 +11,9 @@ interface DirectionsProps {
     direction: string | null;
     setDirection: (direction: string | null) => void;
     setStopId: (stopId: string | null) => void;
+    focusRequested?: boolean;
+    onFocused?: () => void;
+    onPicked?: () => void;
 }
 
 interface Option {
@@ -18,7 +22,7 @@ interface Option {
 }
 
 function Directions(props: DirectionsProps) {
-    const { routeId, direction, setDirection, setStopId } = props;
+    const { routeId, direction, setDirection, setStopId, focusRequested, onFocused, onPicked } = props;
 
     const normalizedRouteId = routeId ?? '';
 
@@ -29,6 +33,17 @@ function Directions(props: DirectionsProps) {
     });
 
     useReportError(error);
+
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    // Focusing opens the list (openOnFocus), so the previous picker can hand off to this one
+    useEffect(() => {
+        if (focusRequested && inputRef.current) {
+            inputRef.current.focus();
+
+            onFocused?.();
+        }
+    }, [focusRequested, data, onFocused]);
 
     if (routeId == null) {
         return null;
@@ -80,7 +95,9 @@ function Directions(props: DirectionsProps) {
         <Autocomplete
             sx={{ p: 1.5 }}
             size='small'
-            renderInput={(params) => <TextField {...params} label='Direction' />}
+            openOnFocus
+            // Only a couple of options, so tapping should open the list without raising the keyboard
+            renderInput={(params) => <TextField {...params} inputRef={inputRef} label='Direction' inputProps={{ ...params.inputProps, readOnly: true }} />}
             options={options}
             value={selectedOption}
             getOptionLabel={(option) => option.label}
@@ -110,6 +127,8 @@ function Directions(props: DirectionsProps) {
                 localStorage.setItem('direction', value.id);
 
                 localStorage.removeItem('stopId');
+
+                onPicked?.();
             }}
         />
     );

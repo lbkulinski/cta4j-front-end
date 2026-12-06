@@ -59,6 +59,11 @@ function BusApp() {
 
     const {recents, add, remove} = useRecents<RecentStop>('recentStops');
 
+    // Which picker should take focus next, so choosing a route leads on to its direction, then its stop
+    const [focusTarget, setFocusTarget] = React.useState<'direction' | 'stop' | null>(null);
+
+    const clearFocusTarget = React.useCallback(() => setFocusTarget(null), []);
+
     const activeKey = (routeId && direction && stopId) ? `${routeId}|${direction}|${stopId}` : null;
 
     const selectRecent = (key: string) => {
@@ -69,6 +74,8 @@ function BusApp() {
         }
 
         add(recent);
+
+        setFocusTarget(null);
 
         setRouteId(recent.routeId);
         setDirection(recent.direction);
@@ -88,18 +95,24 @@ function BusApp() {
                 setRouteId={setRouteId}
                 setDirection={setDirection}
                 setStopId={setStopId}
+                onPicked={() => setFocusTarget('direction')}
             />
             <Directions
                 routeId={routeId}
                 direction={direction}
                 setDirection={setDirection}
                 setStopId={setStopId}
+                focusRequested={focusTarget === 'direction'}
+                onFocused={clearFocusTarget}
+                onPicked={() => setFocusTarget('stop')}
             />
             <Stops
                 routeId={routeId}
                 direction={direction}
                 stopId={stopId}
                 setStopId={setStopId}
+                focusRequested={focusTarget === 'stop'}
+                onFocused={clearFocusTarget}
                 onPick={(stop) => {
                     if (routeId && direction) {
                         add({
