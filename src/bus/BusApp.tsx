@@ -101,7 +101,7 @@ function BusApp() {
             />
             <RecentChips label="Recent stops" items={recents} activeKey={activeKey} onSelect={selectRecent} />
             <SectionBoundary>
-                <Buses routeId={routeId} stopId={stopId} />
+                <Buses routeId={routeId} direction={direction} stopId={stopId} />
             </SectionBoundary>
         </div>
     );

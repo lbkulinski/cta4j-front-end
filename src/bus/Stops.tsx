@@ -4,6 +4,7 @@ import {AxiosError, isAxiosError} from 'axios';
 import StatusCard from '../StatusCard.tsx';
 import {SelectSkeleton} from '../Skeletons.tsx';
 import useReportError from '../useReportError.ts';
+import {useDirectionsUnavailable} from './useUpstreamUnavailable.ts';
 
 interface StopsProps {
     routeId: string | null;
@@ -33,7 +34,9 @@ function Stops(props: StopsProps) {
 
     useReportError(error);
 
-    if ((routeId == null) || (direction == null)) {
+    const directionsUnavailable = useDirectionsUnavailable(routeId);
+
+    if ((routeId == null) || (direction == null) || directionsUnavailable) {
         return null;
     }
 

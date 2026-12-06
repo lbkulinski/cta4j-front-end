@@ -140,7 +140,7 @@ function Trains(props: TrainsProps) {
 
     const normalizedStationId = stationId ?? "";
 
-    const { data, isLoading, isFetching, dataUpdatedAt, error, refetch } = useGetStationArrivals(
+    const { data, isLoading, isFetching, dataUpdatedAt, error, refetch, errorUpdatedAt } = useGetStationArrivals(
         normalizedStationId,
         {
             query: {
@@ -162,6 +162,16 @@ function Trains(props: TrainsProps) {
         );
     }
 
+    // Keep the "Updated" row so it's clear the page is still checking
+    const emptyState = (checkedAt: number) => (
+        <Box>
+            <UpdatedStatus updatedAt={checkedAt} isFetching={isFetching} sx={{ px: 1.5, py: 1, minHeight: 36 }} />
+            <StatusCard variant="empty" title="No trains right now">
+                There are no upcoming trains at this station. Check back soon.
+            </StatusCard>
+        </Box>
+    );
+
     if (isLoading) {
         return <ArrivalCardsSkeleton />;
     }
@@ -171,11 +181,7 @@ function Trains(props: TrainsProps) {
             const statusCode = (error as AxiosError).response?.status;
 
             if (statusCode === 404) {
-                return (
-                    <StatusCard variant="empty" title="No trains right now">
-                        There are no upcoming trains at this station. Check back soon.
-                    </StatusCard>
-                );
+                return emptyState(errorUpdatedAt);
             }
         }
 
@@ -193,11 +199,7 @@ function Trains(props: TrainsProps) {
     const arrivals: StationArrival[] = data.data;
 
     if (arrivals.length === 0) {
-        return (
-            <StatusCard variant="empty" title="No trains right now">
-                There are no upcoming trains at this station. Check back soon.
-            </StatusCard>
-        );
+        return emptyState(dataUpdatedAt);
     }
 
     const sortedData = [...arrivals].sort(compareArrivals);

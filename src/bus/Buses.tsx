@@ -5,9 +5,11 @@ import StatusCard from '../StatusCard.tsx';
 import {ArrivalCardsSkeleton} from '../Skeletons.tsx';
 import UpdatedStatus from '../UpdatedStatus.tsx';
 import useReportError from '../useReportError.ts';
+import {useDirectionsUnavailable, useStopsUnavailable} from './useUpstreamUnavailable.ts';
 
 interface BusesProps {
     routeId: string | null;
+    direction: string | null;
     stopId: string | null;
 }
 
@@ -90,13 +92,13 @@ function compareBuses(arrival0: StopArrival, arrival1: StopArrival) {
 }
 
 function Buses(props: BusesProps) {
-    const { routeId, stopId } = props;
+    const { routeId, direction, stopId } = props;
 
     const normalizedRouteId = routeId ?? '';
 
     const normalizedStopId = stopId ?? '';
 
-    const { data, error, isLoading, isFetching, dataUpdatedAt, refetch } = useGetStopArrivals(normalizedRouteId, normalizedStopId, {
+    const { data, error, isLoading, isFetching, dataUpdatedAt, refetch, errorUpdatedAt } = useGetStopArrivals(normalizedRouteId, normalizedStopId, {
         query: {
             enabled: (routeId != null) && (stopId != null),
             refetchInterval: 30000,
@@ -104,6 +106,10 @@ function Buses(props: BusesProps) {
     });
 
     useReportError(error);
+
+    const directionsUnavailable = useDirectionsUnavailable(routeId);
+
+    const stopsUnavailable = useStopsUnavailable(routeId, direction);
 
     if (routeId == null) {
         return (
@@ -115,9 +121,19 @@ function Buses(props: BusesProps) {
         );
     }
 
-    if (stopId == null) {
+    if (stopId == null || directionsUnavailable || stopsUnavailable) {
         return null;
     }
+
+    // Keep the "Updated" row so it's clear the page is still checking
+    const emptyState = (checkedAt: number) => (
+        <Box>
+            <UpdatedStatus updatedAt={checkedAt} isFetching={isFetching} sx={{ px: 1.5, py: 1, minHeight: 36 }} />
+            <StatusCard variant="empty" title="No buses right now">
+                There are no upcoming buses at this stop. Check back soon.
+            </StatusCard>
+        </Box>
+    );
 
     if (isLoading) {
         return <ArrivalCardsSkeleton />;
@@ -128,11 +144,7 @@ function Buses(props: BusesProps) {
             const statusCode = (error as AxiosError).response?.status;
 
             if (statusCode === 404) {
-                return (
-                    <StatusCard variant="empty" title="No buses right now">
-                        There are no upcoming buses at this stop. Check back soon.
-                    </StatusCard>
-                );
+                return emptyState(errorUpdatedAt);
             }
         }
 
@@ -150,11 +162,7 @@ function Buses(props: BusesProps) {
     const arrivals: StopArrival[] = data.data;
 
     if (arrivals.length === 0) {
-        return (
-            <StatusCard variant="empty" title="No buses right now">
-                There are no upcoming buses at this stop. Check back soon.
-            </StatusCard>
-        );
+        return emptyState(dataUpdatedAt);
     }
 
     const sortedData = [...arrivals].sort(compareBuses);
