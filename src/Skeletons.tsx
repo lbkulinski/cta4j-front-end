@@ -50,6 +50,3 @@ export function ArrivalCardsSkeleton({variant, cards = 1}: ArrivalCardsSkeletonP
         </Box>
     );
 }
-
-// Matches a holiday card with more than five stops: 6px candy-cane strip, header, five 40px rows (41px with
-// their divider) and the 37.5px "Show all" button. The header is 25.6px on phones and 28px from the sm breakpoint.
