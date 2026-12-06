@@ -96,8 +96,7 @@ function Directions(props: DirectionsProps) {
             sx={{ p: 1.5 }}
             size='small'
             openOnFocus
-            // Only a couple of options, so tapping should open the list without raising the keyboard
-            renderInput={(params) => <TextField {...params} inputRef={inputRef} label='Direction' inputProps={{ ...params.inputProps, readOnly: true }} />}
+            renderInput={(params) => <TextField {...params} inputRef={inputRef} label='Direction' />}
             options={options}
             value={selectedOption}
             getOptionLabel={(option) => option.label}
