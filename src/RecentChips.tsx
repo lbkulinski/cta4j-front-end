@@ -92,8 +92,6 @@ export default function RecentChips({label, items, activeKey, onSelect, onRemove
                             scrollSnapAlign: 'start',
                             '& .MuiChip-label': {px: 2},
                             '& .MuiChip-deleteIcon': {fontSize: 20, mr: 1.25},
-                            // The touch ripple flashes whenever a swipe starts on a chip; selecting already changes the chip's look
-                            '& .MuiTouchRipple-root': {display: 'none'},
                             // MUI tints a clickable chip on hover and focus, and on a phone that tint sticks after a tap.
                             // Keep each state's look steady instead.
                             '&.MuiChip-filled, &.MuiChip-filled:hover, &.MuiChip-filled:focus, &.MuiChip-filled:active': {
