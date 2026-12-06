@@ -1,5 +1,7 @@
-import {Alert, Box, Button, CircularProgress, Paper, Typography} from '@mui/material';
+import {Box, Button, Paper, Typography} from '@mui/material';
 import {ReactNode, useState} from 'react';
+import {HolidayRowsSkeleton} from '../Skeletons.tsx';
+import UpdatedStatus from '../UpdatedStatus.tsx';
 
 export interface HolidayRow {
     key: string;
@@ -26,8 +28,12 @@ export function HolidaySection({title, children}: HolidaySectionProps) {
     );
 }
 
-export function HolidayMessage({children}: { children: ReactNode }) {
-    return <Alert severity="error">{children}</Alert>;
+export function HolidayCardSkeleton() {
+    return (
+        <Paper sx={{backgroundColor: '#171717', border: '1px solid #2a2a2a', borderRadius: 2, overflow: 'hidden'}}>
+            <HolidayRowsSkeleton />
+        </Paper>
+    );
 }
 
 export function HolidayEmpty({vehicle}: { vehicle: string }) {
@@ -62,18 +68,16 @@ interface HolidayCardProps {
     rows: HolidayRow[];
     updatedAt: number;
     isFetching: boolean;
+    failed: boolean;
+    onRetry: () => void;
 }
 
 const COLLAPSED_ROW_COUNT = 5;
 
-export function HolidayCard({heading, meta, headerColor, headerTextColor = '#fff', columnLabel, itemNoun, rows, updatedAt, isFetching}: HolidayCardProps) {
+export function HolidayCard({heading, meta, headerColor, headerTextColor = '#fff', columnLabel, itemNoun, rows, updatedAt, isFetching, failed, onRetry}: HolidayCardProps) {
     const [expanded, setExpanded] = useState(false);
 
     const visibleRows = expanded ? rows : rows.slice(0, COLLAPSED_ROW_COUNT);
-
-    const updated = updatedAt
-        ? new Date(updatedAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false})
-        : null;
 
     return (
         <Box>
@@ -131,14 +135,7 @@ export function HolidayCard({heading, meta, headerColor, headerTextColor = '#fff
                     </Button>
                 )}
             </Paper>
-            <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1, mt: 0.75}}>
-                {isFetching && <CircularProgress size={12} thickness={5} sx={{color: '#555'}} />}
-                {updated && (
-                    <Typography variant="caption" sx={{color: '#555'}}>
-                        Updated {updated}
-                    </Typography>
-                )}
-            </Box>
+            <UpdatedStatus updatedAt={updatedAt} isFetching={isFetching} failed={failed} onRetry={onRetry} sx={{mt: 0.75}} />
         </Box>
     );
 }

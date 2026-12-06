@@ -1,7 +1,10 @@
-import {Alert, Box, CircularProgress, Paper, Typography} from '@mui/material';
-import {useRollbar} from '@rollbar/react';
+import {Box, Paper, Typography} from '@mui/material';
 import {StationArrival, useGetStationArrivals} from '../api';
 import {AxiosError, isAxiosError} from 'axios';
+import StatusCard from '../StatusCard.tsx';
+import {ArrivalCardsSkeleton} from '../Skeletons.tsx';
+import UpdatedStatus from '../UpdatedStatus.tsx';
+import useReportError from '../useReportError.ts';
 
 interface TrainsProps {
     stationId: string | null;
@@ -50,7 +53,8 @@ function getTable(arrivals: StationArrival[]) {
                                 {route}
                             </Typography>
                         </Box>
-                        <Box sx={{ display: 'flex' }}>
+                        {/* Four or more destinations wrap into two columns: the page is at most 36rem wide, so four columns are too narrow to read */}
+                        <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${destinations.length >= 4 ? 2 : destinations.length}, minmax(0, 1fr))` }}>
                             {destinations.map(({ destination, arrivals: destArrivals }, i) => {
                                 const [first, ...allRest] = destArrivals;
                                 const rest = allRest.slice(0, 2);
@@ -58,16 +62,23 @@ function getTable(arrivals: StationArrival[]) {
                                 const firstLabel = firstEta <= 1 ? 'Due' : `${first.scheduled ? '~' : ''}${firstEta} min`;
                                 const firstColor = first.approaching ? '#4caf50' : first.delayed ? '#f44336' : first.scheduled ? '#90caf9' : '#e5e5e5';
                                 const statusSuffix = first.approaching ? ', Approaching' : first.delayed ? ', Delayed' : first.scheduled ? ', Scheduled' : '';
-                                const compact = destinations.length >= 3;
+                                const compact = destinations.length === 3;
+                                const twoByTwo = destinations.length >= 4;
+                                const divider = '1px solid #2a2a2a';
 
                                 return (
-                                    <Box key={destination} sx={{ flex: 1, px: compact ? { xs: 0.75, sm: 1.5 } : 1.5, py: compact ? { xs: 1, sm: 1.5 } : 1.5, borderLeft: i > 0 ? '1px solid #2a2a2a' : undefined }}>
+                                    <Box key={destination} sx={{ flex: 1, px: compact ? { xs: 0.75, sm: 1.5 } : 1.5, py: compact ? { xs: 1, sm: 1.5 } : 1.5, borderLeft: (twoByTwo ? i % 2 === 1 : i > 0) ? divider : undefined, borderTop: twoByTwo && i >= 2 ? divider : undefined, gridColumn: twoByTwo && destinations.length % 2 === 1 && i === destinations.length - 1 ? '1 / -1' : undefined }}>
                                         <Typography variant="body2" sx={{ color: '#fff', mb: 0.5, fontSize: compact ? { xs: '0.7rem', sm: '0.875rem' } : undefined }}>
                                             {destination}
                                         </Typography>
                                         <Typography variant="h5" aria-label={`${firstLabel}${statusSuffix}`} sx={{ fontWeight: 700, color: firstColor, lineHeight: 1, fontSize: compact ? { xs: '1.2rem', sm: '1.5rem' } : undefined }}>
                                             {firstLabel}
                                         </Typography>
+                                        {first.run && (
+                                            <Typography variant="caption" sx={{ display: 'block', color: '#808080', mt: 0.5, lineHeight: 1.2, fontSize: compact ? { xs: '0.65rem', sm: '0.7rem' } : '0.7rem' }}>
+                                                Run {first.run}
+                                            </Typography>
+                                        )}
                                         {rest.length > 0 && (
                                             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>
                                                 {rest.map((arrival) => {
@@ -135,11 +146,9 @@ function compareArrivals(arrival0: StationArrival, arrival1: StationArrival) {
 function Trains(props: TrainsProps) {
     const stationId = props.stationId;
 
-    const rollbar = useRollbar();
-
     const normalizedStationId = stationId ?? "";
 
-    const { data, isLoading, isFetching, dataUpdatedAt, error } = useGetStationArrivals(
+    const { data, isLoading, isFetching, dataUpdatedAt, error, refetch, errorUpdatedAt } = useGetStationArrivals(
         normalizedStationId,
         {
             query: {
@@ -148,6 +157,8 @@ function Trains(props: TrainsProps) {
             },
         }
     );
+
+    useReportError(error);
 
     if (stationId == null) {
         return (
@@ -159,8 +170,19 @@ function Trains(props: TrainsProps) {
         );
     }
 
+    // Keep the "Updated" row so it's clear the page is still checking
+    const emptyState = (checkedAt: number, failed = false) => (
+        <Box>
+            <UpdatedStatus updatedAt={checkedAt} isFetching={isFetching} failed={failed} onRetry={() => refetch()} sx={{ px: 1.5, py: 1, minHeight: 36 }} />
+            <StatusCard variant="empty" title="No trains right now">
+                There are no upcoming trains at this station. Check back soon.
+            </StatusCard>
+        </Box>
+    );
+
     if (isLoading) {
-        return null;
+        // One card: lines like Logan Square only ever show one, and a card that vanishes is less jarring than one that pops in
+        return <ArrivalCardsSkeleton variant="train" />;
     }
 
     if (error) {
@@ -168,21 +190,18 @@ function Trains(props: TrainsProps) {
             const statusCode = (error as AxiosError).response?.status;
 
             if (statusCode === 404) {
-                return (
-                    <Alert severity="warning">
-                        There are no upcoming trains at this time. Please check back later.
-                    </Alert>
-                );
+                return emptyState(errorUpdatedAt);
             }
         }
 
-        rollbar.error(error);
-
-        return (
-            <Alert severity="error">
-                An error occurred while retrieving the train data. Please check back later.
-            </Alert>
-        );
+        // A failed refresh keeps the last good data on screen; the error card is only for when there is none
+        if (data === undefined) {
+            return (
+                <StatusCard variant="error" title="Couldn't load train times" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                    Something went wrong. Try again, or check CTA's service alerts.
+                </StatusCard>
+            );
+        }
     }
 
     if (data === undefined) {
@@ -192,27 +211,15 @@ function Trains(props: TrainsProps) {
     const arrivals: StationArrival[] = data.data;
 
     if (arrivals.length === 0) {
-        return (
-            <Alert severity="warning">
-                There are no upcoming trains at this time. Please check back later.
-            </Alert>
-        );
+        // A refresh may have failed since the empty list arrived; say so instead of looking current
+        return emptyState(dataUpdatedAt, !!error);
     }
 
     const sortedData = [...arrivals].sort(compareArrivals);
 
-    const updatedAt = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : null;
-
     return (
         <Box>
-            <Box sx={{ px: 1.5, py: 1, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
-                {isFetching && <CircularProgress size={12} thickness={5} sx={{ color: '#555' }} />}
-                {updatedAt && (
-                    <Typography variant="caption" sx={{ color: '#555' }}>
-                        Updated {updatedAt}
-                    </Typography>
-                )}
-            </Box>
+            <UpdatedStatus updatedAt={dataUpdatedAt} isFetching={isFetching} failed={!!error} onRetry={() => refetch()} sx={{ px: 1.5, py: 1, minHeight: 36 }} />
             {getTable(sortedData)}
         </Box>
     );

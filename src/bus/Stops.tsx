@@ -1,13 +1,20 @@
-import {Alert, Autocomplete, TextField} from '@mui/material';
-import {useRollbar} from '@rollbar/react';
+import {Autocomplete, TextField} from '@mui/material';
+import {useEffect, useRef} from 'react';
 import {Stop, useGetStops} from '../api';
 import {AxiosError, isAxiosError} from 'axios';
+import StatusCard from '../StatusCard.tsx';
+import {SelectSkeleton} from '../Skeletons.tsx';
+import useReportError from '../useReportError.ts';
+import {useDirectionsUnavailable} from './useUpstreamUnavailable.ts';
 
 interface StopsProps {
     routeId: string | null;
     direction: string | null;
     stopId: string | null;
     setStopId: (stopId: string | null) => void;
+    onPick?: (stop: { id: string; label: string }) => void;
+    focusRequested?: boolean;
+    onFocused?: () => void;
 }
 
 interface Option {
@@ -16,26 +23,39 @@ interface Option {
 }
 
 function Stops(props: StopsProps) {
-    const { routeId, direction, stopId, setStopId } = props;
-
-    const rollbar = useRollbar();
+    const { routeId, direction, stopId, setStopId, onPick, focusRequested, onFocused } = props;
 
     const normalizedRouteId = routeId ?? '';
 
     const normalizedDirectionValue = direction ?? '';
 
-    const { data, isLoading, error } = useGetStops(normalizedRouteId, normalizedDirectionValue, {
+    const { data, isLoading, isFetching, error, refetch } = useGetStops(normalizedRouteId, normalizedDirectionValue, {
         query: {
             enabled: routeId != null && direction != null,
         },
     });
 
-    if ((routeId == null) || (direction == null)) {
+    useReportError(error);
+
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    // Focusing opens the list (openOnFocus), so the previous picker can hand off to this one
+    useEffect(() => {
+        if (focusRequested && inputRef.current) {
+            inputRef.current.focus();
+
+            onFocused?.();
+        }
+    }, [focusRequested, data, onFocused]);
+
+    const directionsUnavailable = useDirectionsUnavailable(routeId);
+
+    if ((routeId == null) || (direction == null) || directionsUnavailable) {
         return null;
     }
 
     if (isLoading) {
-        return null;
+        return <SelectSkeleton />;
     }
 
     if (error) {
@@ -44,20 +64,21 @@ function Stops(props: StopsProps) {
 
             if (statusCode === 404) {
                 return (
-                    <Alert severity='warning'>
-                        There are no stops to choose from. Please check back later.
-                    </Alert>
+                    <StatusCard variant="empty" title="No stops available">
+                        Check back later.
+                    </StatusCard>
                 );
             }
         }
 
-        rollbar.error(error);
-
-        return (
-            <Alert severity='error'>
-                An error occurred while retrieving the stop data. Please check back later.
-            </Alert>
-        );
+        // A failed refresh keeps the last good data on screen; the error card is only for when there is none
+        if (data === undefined) {
+            return (
+                <StatusCard variant="error" title="Couldn't load stops" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                    Something went wrong. Try again, or check CTA's service alerts.
+                </StatusCard>
+            );
+        }
     }
 
     if (data === undefined) {
@@ -68,9 +89,9 @@ function Stops(props: StopsProps) {
 
     if (stops.length === 0) {
         return (
-            <Alert severity='warning'>
-                There are no stops to choose from. Please check back later.
-            </Alert>
+            <StatusCard variant="empty" title="No stops available">
+                Check back later.
+            </StatusCard>
         );
     }
 
@@ -82,7 +103,8 @@ function Stops(props: StopsProps) {
         <Autocomplete
             sx={{ p: 1.5 }}
             size='small'
-            renderInput={(params) => <TextField {...params} label='Stop' />}
+            openOnFocus
+            renderInput={(params) => <TextField {...params} inputRef={inputRef} label='Stop' />}
             options={options}
             value={selectedOption}
             getOptionLabel={(option) => option.label}
@@ -95,14 +117,19 @@ function Stops(props: StopsProps) {
             onChange={(_, value) => {
                 if (!value) {
                     setStopId(null);
-                    
+
                     localStorage.removeItem('stopId');
-                    
+
                     return;
                 }
 
                 setStopId(value.id);
-                
+
+                onPick?.(value);
+
+                // Closes the on-screen keyboard; the choice is made
+                inputRef.current?.blur();
+
                 localStorage.setItem('stopId', String(value.id));
             }}
         />

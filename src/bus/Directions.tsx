@@ -1,13 +1,19 @@
-import { Alert, Autocomplete, TextField } from '@mui/material';
-import { useRollbar } from '@rollbar/react';
+import { Autocomplete, TextField } from '@mui/material';
+import { useEffect, useRef } from 'react';
 import {useGetDirections} from '../api';
 import {AxiosError, isAxiosError} from 'axios';
+import StatusCard from '../StatusCard.tsx';
+import {SelectSkeleton} from '../Skeletons.tsx';
+import useReportError from '../useReportError.ts';
 
 interface DirectionsProps {
     routeId: string | null;
     direction: string | null;
     setDirection: (direction: string | null) => void;
     setStopId: (stopId: string | null) => void;
+    focusRequested?: boolean;
+    onFocused?: () => void;
+    onPicked?: () => void;
 }
 
 interface Option {
@@ -16,24 +22,35 @@ interface Option {
 }
 
 function Directions(props: DirectionsProps) {
-    const { routeId, direction, setDirection, setStopId } = props;
-
-    const rollbar = useRollbar();
+    const { routeId, direction, setDirection, setStopId, focusRequested, onFocused, onPicked } = props;
 
     const normalizedRouteId = routeId ?? '';
 
-    const { data, isLoading, error } = useGetDirections(normalizedRouteId, {
+    const { data, isLoading, isFetching, error, refetch } = useGetDirections(normalizedRouteId, {
         query: {
             enabled: routeId != null,
         },
     });
+
+    useReportError(error);
+
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    // Focusing opens the list (openOnFocus), so the previous picker can hand off to this one
+    useEffect(() => {
+        if (focusRequested && inputRef.current) {
+            inputRef.current.focus();
+
+            onFocused?.();
+        }
+    }, [focusRequested, data, onFocused]);
 
     if (routeId == null) {
         return null;
     }
 
     if (isLoading) {
-        return null;
+        return <SelectSkeleton />;
     }
 
     if (error) {
@@ -42,20 +59,21 @@ function Directions(props: DirectionsProps) {
 
             if (statusCode === 404) {
                 return (
-                    <Alert severity='warning'>
-                        There are no directions to choose from. Please check back later.
-                    </Alert>
+                    <StatusCard variant="empty" title="No directions available">
+                        Check back later.
+                    </StatusCard>
                 );
             }
         }
 
-        rollbar.error(error);
-
-        return (
-            <Alert severity='error'>
-                An error occurred while retrieving the direction data. Please check back later.
-            </Alert>
-        );
+        // A failed refresh keeps the last good data on screen; the error card is only for when there is none
+        if (data === undefined) {
+            return (
+                <StatusCard variant="error" title="Couldn't load directions" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                    Something went wrong. Try again, or check CTA's service alerts.
+                </StatusCard>
+            );
+        }
     }
 
     if (data === undefined) {
@@ -66,9 +84,9 @@ function Directions(props: DirectionsProps) {
 
     if (directions.length === 0) {
         return (
-            <Alert severity='warning'>
-                There are no directions to choose from. Please check back later.
-            </Alert>
+            <StatusCard variant="empty" title="No directions available">
+                Check back later.
+            </StatusCard>
         );
     }
 
@@ -80,7 +98,8 @@ function Directions(props: DirectionsProps) {
         <Autocomplete
             sx={{ p: 1.5 }}
             size='small'
-            renderInput={(params) => <TextField {...params} label='Direction' />}
+            openOnFocus
+            renderInput={(params) => <TextField {...params} inputRef={inputRef} label='Direction' />}
             options={options}
             value={selectedOption}
             getOptionLabel={(option) => option.label}
@@ -110,6 +129,8 @@ function Directions(props: DirectionsProps) {
                 localStorage.setItem('direction', value.id);
 
                 localStorage.removeItem('stopId');
+
+                onPicked?.();
             }}
         />
     );

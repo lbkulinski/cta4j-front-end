@@ -1,13 +1,16 @@
-import { Alert, Autocomplete, TextField } from '@mui/material';
-import { useRollbar } from '@rollbar/react';
+import { Autocomplete, TextField } from '@mui/material';
 import { Route, useGetRoutes } from '../api';
 import {AxiosError, isAxiosError} from 'axios';
+import StatusCard from '../StatusCard.tsx';
+import {SelectSkeleton} from '../Skeletons.tsx';
+import useReportError from '../useReportError.ts';
 
 interface RoutesProps {
     routeId: string | null;
     setRouteId: (routeId: string | null) => void;
     setDirection: (direction: string | null) => void;
     setStopId: (stopId: string | null) => void;
+    onPicked?: () => void;
 }
 
 interface Option {
@@ -16,14 +19,14 @@ interface Option {
 }
 
 function Routes(props: RoutesProps) {
-    const { routeId, setRouteId, setDirection, setStopId } = props;
+    const { routeId, setRouteId, setDirection, setStopId, onPicked } = props;
 
-    const { data, isLoading, error } = useGetRoutes();
+    const { data, isLoading, isFetching, error, refetch } = useGetRoutes();
 
-    const rollbar = useRollbar();
+    useReportError(error);
 
     if (isLoading) {
-        return null;
+        return <SelectSkeleton />;
     }
 
     if (error) {
@@ -32,20 +35,21 @@ function Routes(props: RoutesProps) {
 
             if (statusCode === 404) {
                 return (
-                    <Alert severity='warning'>
-                        There are no routes to choose from. Please check back later.
-                    </Alert>
+                    <StatusCard variant="empty" title="No routes available">
+                        Check back later.
+                    </StatusCard>
                 );
             }
         }
 
-        rollbar.error(error);
-
-        return (
-            <Alert severity='error'>
-                An error occurred while retrieving the route data. Please check back later.
-            </Alert>
-        );
+        // A failed refresh keeps the last good data on screen; the error card is only for when there is none
+        if (data === undefined) {
+            return (
+                <StatusCard variant="error" title="Couldn't load routes" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                    Something went wrong. Try again, or check CTA's service alerts.
+                </StatusCard>
+            );
+        }
     }
 
     if (data === undefined) {
@@ -56,9 +60,9 @@ function Routes(props: RoutesProps) {
 
     if (routes.length === 0) {
         return (
-            <Alert severity='warning'>
-                There are no routes to choose from. Please check back later.
-            </Alert>
+            <StatusCard variant="empty" title="No routes available">
+                Check back later.
+            </StatusCard>
         );
     }
 
@@ -104,6 +108,8 @@ function Routes(props: RoutesProps) {
                 setStopId(null);
 
                 localStorage.setItem('routeId', value.id);
+
+                onPicked?.();
 
                 window.history.replaceState(null, '', window.location.pathname);
             }}

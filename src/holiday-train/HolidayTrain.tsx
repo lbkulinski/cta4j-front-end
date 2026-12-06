@@ -1,7 +1,8 @@
-import {useRollbar} from "@rollbar/react";
 import {UpcomingTrainArrival, useGetTrain} from "../api";
 import {AxiosError, isAxiosError} from "axios";
-import {HolidayCard, HolidayEmpty, HolidayMessage, HolidaySection} from "./HolidaySection.tsx";
+import useReportError from "../useReportError.ts";
+import StatusCard from "../StatusCard.tsx";
+import {HolidayCard, HolidayCardSkeleton, HolidayEmpty, HolidaySection} from "./HolidaySection.tsx";
 
 const routeToHexColor = new Map<string, string>([
     ["RED", "#C60C30"],
@@ -33,9 +34,7 @@ const notRunning = (
 function HolidayTrain() {
     const run = "1225";
 
-    const rollbar = useRollbar();
-
-    const { data, isLoading, isFetching, dataUpdatedAt, error } = useGetTrain(
+    const { data, isLoading, isFetching, dataUpdatedAt, error, refetch } = useGetTrain(
         run,
         {
             query: {
@@ -44,8 +43,14 @@ function HolidayTrain() {
         }
     );
 
+    useReportError(error);
+
     if (isLoading) {
-        return null;
+        return (
+            <HolidaySection title="Holiday Train">
+                <HolidayCardSkeleton />
+            </HolidaySection>
+        );
     }
 
     if (error) {
@@ -53,15 +58,16 @@ function HolidayTrain() {
             return notRunning;
         }
 
-        rollbar.error(error);
-
-        return (
-            <HolidaySection title="Holiday Train">
-                <HolidayMessage>
-                    An error occurred while retrieving the Holiday Train data. Please check back later.
-                </HolidayMessage>
-            </HolidaySection>
-        );
+        // A failed refresh keeps the last good data on screen; the error card is only for when there is none
+        if (data === undefined) {
+            return (
+                <HolidaySection title="Holiday Train">
+                    <StatusCard variant="error" title="Couldn't load Holiday Train times" onRetry={() => refetch()} retrying={isFetching} alertsLink flush>
+                        Something went wrong. Try again, or check CTA's service alerts.
+                    </StatusCard>
+                </HolidaySection>
+            );
+        }
     }
 
     const train = data?.data ?? null;
@@ -96,6 +102,8 @@ function HolidayTrain() {
                 }))}
                 updatedAt={dataUpdatedAt}
                 isFetching={isFetching}
+                failed={!!error}
+                onRetry={() => refetch()}
             />
         </HolidaySection>
     );

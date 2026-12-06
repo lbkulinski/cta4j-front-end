@@ -1,10 +1,15 @@
-import {Alert, Box, CircularProgress, Paper, Typography} from '@mui/material';
-import {useRollbar} from '@rollbar/react';
+import {Box, Paper, Typography} from '@mui/material';
 import {StopArrival, useGetStopArrivals} from '../api';
 import {AxiosError, isAxiosError} from 'axios';
+import StatusCard from '../StatusCard.tsx';
+import {ArrivalCardsSkeleton} from '../Skeletons.tsx';
+import UpdatedStatus from '../UpdatedStatus.tsx';
+import useReportError from '../useReportError.ts';
+import {useDirectionsUnavailable, useStopsUnavailable} from './useUpstreamUnavailable.ts';
 
 interface BusesProps {
     routeId: string | null;
+    direction: string | null;
     stopId: string | null;
 }
 
@@ -50,6 +55,11 @@ function getTable(arrivals: StopArrival[]) {
                             <Typography variant="h5" aria-label={`${firstLabel}${statusSuffix}`} sx={{ fontWeight: 700, color: firstColor, lineHeight: 1 }}>
                                 {firstLabel}
                             </Typography>
+                            {first.vehicleId && (
+                                <Typography variant="caption" sx={{ display: 'block', color: '#808080', mt: 0.5, lineHeight: 1.2, fontSize: '0.7rem' }}>
+                                    Bus {first.vehicleId}
+                                </Typography>
+                            )}
                             {rest.length > 0 && (
                                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>
                                     {rest.map((arrival) => {
@@ -87,20 +97,24 @@ function compareBuses(arrival0: StopArrival, arrival1: StopArrival) {
 }
 
 function Buses(props: BusesProps) {
-    const { routeId, stopId } = props;
-
-    const rollbar = useRollbar();
+    const { routeId, direction, stopId } = props;
 
     const normalizedRouteId = routeId ?? '';
 
     const normalizedStopId = stopId ?? '';
 
-    const { data, error, isLoading, isFetching, dataUpdatedAt } = useGetStopArrivals(normalizedRouteId, normalizedStopId, {
+    const { data, error, isLoading, isFetching, dataUpdatedAt, refetch, errorUpdatedAt } = useGetStopArrivals(normalizedRouteId, normalizedStopId, {
         query: {
             enabled: (routeId != null) && (stopId != null),
             refetchInterval: 30000,
         },
     });
+
+    useReportError(error);
+
+    const directionsUnavailable = useDirectionsUnavailable(routeId);
+
+    const stopsUnavailable = useStopsUnavailable(routeId, direction);
 
     if (routeId == null) {
         return (
@@ -112,12 +126,22 @@ function Buses(props: BusesProps) {
         );
     }
 
-    if (stopId == null) {
+    if (stopId == null || directionsUnavailable || stopsUnavailable) {
         return null;
     }
 
+    // Keep the "Updated" row so it's clear the page is still checking
+    const emptyState = (checkedAt: number, failed = false) => (
+        <Box>
+            <UpdatedStatus updatedAt={checkedAt} isFetching={isFetching} failed={failed} onRetry={() => refetch()} sx={{ px: 1.5, py: 1, minHeight: 36 }} />
+            <StatusCard variant="empty" title="No buses right now">
+                There are no upcoming buses at this stop. Check back soon.
+            </StatusCard>
+        </Box>
+    );
+
     if (isLoading) {
-        return null;
+        return <ArrivalCardsSkeleton variant="bus" />;
     }
 
     if (error) {
@@ -125,21 +149,18 @@ function Buses(props: BusesProps) {
             const statusCode = (error as AxiosError).response?.status;
 
             if (statusCode === 404) {
-                return (
-                    <Alert severity="warning">
-                        There are no upcoming buses at this time. Please check back later.
-                    </Alert>
-                );
+                return emptyState(errorUpdatedAt);
             }
         }
 
-        rollbar.error(error);
-
-        return (
-            <Alert severity="error">
-                An error occurred while retrieving the bus data. Please check back later.
-            </Alert>
-        );
+        // A failed refresh keeps the last good data on screen; the error card is only for when there is none
+        if (data === undefined) {
+            return (
+                <StatusCard variant="error" title="Couldn't load bus times" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                    Something went wrong. Try again, or check CTA's service alerts.
+                </StatusCard>
+            );
+        }
     }
 
     if (data === undefined) {
@@ -149,27 +170,15 @@ function Buses(props: BusesProps) {
     const arrivals: StopArrival[] = data.data;
 
     if (arrivals.length === 0) {
-        return (
-            <Alert severity="warning">
-                There are no upcoming buses at this time. Please check back later.
-            </Alert>
-        );
+        // A refresh may have failed since the empty list arrived; say so instead of looking current
+        return emptyState(dataUpdatedAt, !!error);
     }
 
     const sortedData = [...arrivals].sort(compareBuses);
 
-    const updatedAt = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : null;
-
     return (
         <Box>
-            <Box sx={{ px: 1.5, py: 1, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
-                {isFetching && <CircularProgress size={12} thickness={5} sx={{ color: '#555' }} />}
-                {updatedAt && (
-                    <Typography variant="caption" sx={{ color: '#555' }}>
-                        Updated {updatedAt}
-                    </Typography>
-                )}
-            </Box>
+            <UpdatedStatus updatedAt={dataUpdatedAt} isFetching={isFetching} failed={!!error} onRetry={() => refetch()} sx={{ px: 1.5, py: 1, minHeight: 36 }} />
             {getTable(sortedData)}
         </Box>
     );
