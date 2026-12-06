@@ -18,9 +18,15 @@ function TrainApp() {
         return urlStationId ?? localStorageStationId;
     });
 
-    const {recents, add} = useRecents<Recent>('recentStations');
+    const {recents, add, remove} = useRecents<Recent>('recentStations');
 
     const selectRecent = (id: string) => {
+        const recent = recents.find((item) => item.key === id);
+
+        if (recent) {
+            add(recent);
+        }
+
         setStationId(id);
 
         localStorage.setItem('stationId', id);
@@ -35,7 +41,7 @@ function TrainApp() {
                 setStationId={setStationId}
                 onPick={(station) => add({key: station.id, label: station.label})}
             />
-            <RecentChips label="Recent stations" items={recents} activeKey={stationId} onSelect={selectRecent} />
+            <RecentChips label="Recent stations" items={recents} activeKey={stationId} onSelect={selectRecent} onRemove={remove} />
             <SectionBoundary>
                 <Trains stationId={stationId} />
             </SectionBoundary>

@@ -1,11 +1,18 @@
-import {useCallback, useState} from 'react';
+import {useCallback, useMemo, useState} from 'react';
 
 export interface Recent {
     key: string;
     label: string;
 }
 
-function load<T extends Recent>(storageKey: string, max: number): T[] {
+type Stored<T extends Recent> = T & { count: number; firstSeen: number };
+
+const STORED_MAX = 8;
+const SHOWN_MAX = 3;
+// Each pick fades every other entry a little, so a stop you stopped using eventually makes room for a new one
+const DECAY = 0.9;
+
+function load<T extends Recent>(storageKey: string): Stored<T>[] {
     try {
         const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
 
@@ -14,27 +21,57 @@ function load<T extends Recent>(storageKey: string, max: number): T[] {
         }
 
         return parsed
-            .filter((item): item is T => typeof item?.key === 'string' && typeof item?.label === 'string')
-            .slice(0, max);
+            .filter((item) => typeof item?.key === 'string' && typeof item?.label === 'string')
+            .map((item) => ({
+                ...item,
+                count: typeof item.count === 'number' ? item.count : 1,
+                firstSeen: typeof item.firstSeen === 'number' ? item.firstSeen : 0,
+            }))
+            .slice(0, STORED_MAX);
     } catch {
         return [];
     }
 }
 
-export default function useRecents<T extends Recent>(storageKey: string, max = 5) {
-    const [recents, setRecents] = useState<T[]>(() => load<T>(storageKey, max));
+function byScore<T extends Recent>(a: Stored<T>, b: Stored<T>) {
+    return (b.count - a.count) || (b.firstSeen - a.firstSeen);
+}
 
-    const add = useCallback((item: T) => {
-        const next = [item, ...recents.filter((recent) => recent.key !== item.key)].slice(0, max);
+// Remembers the stops a person picks. The most-used few are shown, in a fixed order (the order they were first
+// used), so a chip stays where the person expects it instead of moving after every pick.
+export default function useRecents<T extends Recent>(storageKey: string) {
+    const [stored, setStored] = useState<Stored<T>[]>(() => load<T>(storageKey));
 
-        setRecents(next);
+    const save = useCallback((next: Stored<T>[]) => {
+        setStored(next);
 
         try {
             localStorage.setItem(storageKey, JSON.stringify(next));
         } catch {
-            // Storage can be unavailable (private mode, quota); recents just won't persist
+            // Storage can be unavailable (private mode, quota); picks just won't persist
         }
-    }, [recents, storageKey, max]);
+    }, [storageKey]);
 
-    return {recents, add};
+    const add = useCallback((item: T) => {
+        const existing = stored.find((entry) => entry.key === item.key);
+
+        const others = stored
+            .filter((entry) => entry.key !== item.key)
+            .map((entry) => ({...entry, count: entry.count * DECAY}));
+
+        const picked: Stored<T> = {...item, count: (existing?.count ?? 0) + 1, firstSeen: existing?.firstSeen ?? Date.now()};
+
+        save([...others, picked].sort(byScore).slice(0, STORED_MAX));
+    }, [stored, save]);
+
+    const remove = useCallback((key: string) => {
+        save(stored.filter((entry) => entry.key !== key));
+    }, [stored, save]);
+
+    const recents = useMemo(
+        () => [...stored].sort(byScore).slice(0, SHOWN_MAX).sort((a, b) => a.firstSeen - b.firstSeen || a.key.localeCompare(b.key)),
+        [stored],
+    );
+
+    return {recents: recents as T[], add, remove};
 }

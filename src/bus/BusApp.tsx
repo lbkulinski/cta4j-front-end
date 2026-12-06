@@ -14,6 +14,17 @@ interface RecentStop extends Recent {
     stopId: string;
 }
 
+const directionAbbreviations: Record<string, string> = {
+    Northbound: 'N',
+    Southbound: 'S',
+    Eastbound: 'E',
+    Westbound: 'W',
+};
+
+function abbreviateDirection(direction: string) {
+    return directionAbbreviations[direction] ?? direction;
+}
+
 function BusApp() {
     useDocumentMetadata('cta4j — Bus Tracker', 'https://cta4j.com/buses');
     const [routeId, setRouteId] = React.useState<string | null>(() => {
@@ -46,7 +57,7 @@ function BusApp() {
         return urlStopId ?? localStorageStopId;
     });
 
-    const {recents, add} = useRecents<RecentStop>('recentStops');
+    const {recents, add, remove} = useRecents<RecentStop>('recentStops');
 
     const activeKey = (routeId && direction && stopId) ? `${routeId}|${direction}|${stopId}` : null;
 
@@ -56,6 +67,8 @@ function BusApp() {
         if (!recent) {
             return;
         }
+
+        add(recent);
 
         setRouteId(recent.routeId);
         setDirection(recent.direction);
@@ -91,7 +104,7 @@ function BusApp() {
                     if (routeId && direction) {
                         add({
                             key: `${routeId}|${direction}|${stop.id}`,
-                            label: `${routeId} ${direction} · ${stop.label}`,
+                            label: `${routeId} ${abbreviateDirection(direction)} · ${stop.label}`,
                             routeId,
                             direction,
                             stopId: stop.id,
@@ -99,7 +112,7 @@ function BusApp() {
                     }
                 }}
             />
-            <RecentChips label="Recent stops" items={recents} activeKey={activeKey} onSelect={selectRecent} />
+            <RecentChips label="Recent stops" items={recents} activeKey={activeKey} onSelect={selectRecent} onRemove={remove} />
             <SectionBoundary>
                 <Buses routeId={routeId} direction={direction} stopId={stopId} />
             </SectionBoundary>
