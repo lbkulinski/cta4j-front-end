@@ -1,7 +1,7 @@
 import {UpcomingTrainArrival, useGetTrain} from "../api";
 import {AxiosError, isAxiosError} from "axios";
 import useReportError from "../useReportError.ts";
-import ErrorAlert from "../ErrorAlert.tsx";
+import StatusCard from "../StatusCard.tsx";
 import {HolidayCard, HolidayCardSkeleton, HolidayEmpty, HolidaySection} from "./HolidaySection.tsx";
 
 const routeToHexColor = new Map<string, string>([
@@ -60,9 +60,9 @@ function HolidayTrain() {
 
         return (
             <HolidaySection title="Holiday Train">
-                <ErrorAlert onRetry={() => refetch()} retrying={isFetching}>
-                    An error occurred while retrieving the Holiday Train data. Please check back later.
-                </ErrorAlert>
+                <StatusCard variant="error" title="Couldn't load Holiday Train times" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                    Something went wrong. Try again, or check CTA's service alerts.
+                </StatusCard>
             </HolidaySection>
         );
     }

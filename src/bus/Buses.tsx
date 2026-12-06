@@ -1,7 +1,7 @@
-import {Alert, Box, Paper, Typography} from '@mui/material';
+import {Box, Paper, Typography} from '@mui/material';
 import {StopArrival, useGetStopArrivals} from '../api';
 import {AxiosError, isAxiosError} from 'axios';
-import ErrorAlert from '../ErrorAlert.tsx';
+import StatusCard from '../StatusCard.tsx';
 import {ArrivalCardsSkeleton} from '../Skeletons.tsx';
 import UpdatedStatus from '../UpdatedStatus.tsx';
 import useReportError from '../useReportError.ts';
@@ -129,17 +129,17 @@ function Buses(props: BusesProps) {
 
             if (statusCode === 404) {
                 return (
-                    <Alert severity="warning">
-                        There are no upcoming buses at this time. Please check back later.
-                    </Alert>
+                    <StatusCard variant="empty" title="No buses right now">
+                        There are no upcoming buses at this stop. Check back soon.
+                    </StatusCard>
                 );
             }
         }
 
         return (
-            <ErrorAlert onRetry={() => refetch()} retrying={isFetching}>
-                An error occurred while retrieving the bus data. Please check back later.
-            </ErrorAlert>
+            <StatusCard variant="error" title="Couldn't load bus times" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                Something went wrong. Try again, or check CTA's service alerts.
+            </StatusCard>
         );
     }
 
@@ -151,9 +151,9 @@ function Buses(props: BusesProps) {
 
     if (arrivals.length === 0) {
         return (
-            <Alert severity="warning">
-                There are no upcoming buses at this time. Please check back later.
-            </Alert>
+            <StatusCard variant="empty" title="No buses right now">
+                There are no upcoming buses at this stop. Check back soon.
+            </StatusCard>
         );
     }
 

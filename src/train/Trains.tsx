@@ -1,7 +1,7 @@
-import {Alert, Box, Paper, Typography} from '@mui/material';
+import {Box, Paper, Typography} from '@mui/material';
 import {StationArrival, useGetStationArrivals} from '../api';
 import {AxiosError, isAxiosError} from 'axios';
-import ErrorAlert from '../ErrorAlert.tsx';
+import StatusCard from '../StatusCard.tsx';
 import {ArrivalCardsSkeleton} from '../Skeletons.tsx';
 import UpdatedStatus from '../UpdatedStatus.tsx';
 import useReportError from '../useReportError.ts';
@@ -172,17 +172,17 @@ function Trains(props: TrainsProps) {
 
             if (statusCode === 404) {
                 return (
-                    <Alert severity="warning">
-                        There are no upcoming trains at this time. Please check back later.
-                    </Alert>
+                    <StatusCard variant="empty" title="No trains right now">
+                        There are no upcoming trains at this station. Check back soon.
+                    </StatusCard>
                 );
             }
         }
 
         return (
-            <ErrorAlert onRetry={() => refetch()} retrying={isFetching}>
-                An error occurred while retrieving the train data. Please check back later.
-            </ErrorAlert>
+            <StatusCard variant="error" title="Couldn't load train times" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                Something went wrong. Try again, or check CTA's service alerts.
+            </StatusCard>
         );
     }
 
@@ -194,9 +194,9 @@ function Trains(props: TrainsProps) {
 
     if (arrivals.length === 0) {
         return (
-            <Alert severity="warning">
-                There are no upcoming trains at this time. Please check back later.
-            </Alert>
+            <StatusCard variant="empty" title="No trains right now">
+                There are no upcoming trains at this station. Check back soon.
+            </StatusCard>
         );
     }
 

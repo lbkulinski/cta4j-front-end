@@ -1,7 +1,7 @@
-import { Alert, Autocomplete, TextField } from '@mui/material';
+import { Autocomplete, TextField } from '@mui/material';
 import { Station, useGetStations } from '../api';
 import { AxiosError, isAxiosError } from 'axios';
-import ErrorAlert from '../ErrorAlert.tsx';
+import StatusCard from '../StatusCard.tsx';
 import {SelectSkeleton} from '../Skeletons.tsx';
 import useReportError from '../useReportError.ts';
 
@@ -34,17 +34,17 @@ function Stations(props: StationsProps) {
 
             if (statusCode === 404) {
                 return (
-                    <Alert severity='warning'>
-                        There are no stations to choose from. Please check back later.
-                    </Alert>
+                    <StatusCard variant="empty" title="No stations available">
+                        Check back later.
+                    </StatusCard>
                 );
             }
         }
 
         return (
-            <ErrorAlert onRetry={() => refetch()} retrying={isFetching}>
-                An error occurred while retrieving the station data. Please check back later.
-            </ErrorAlert>
+            <StatusCard variant="error" title="Couldn't load stations" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                Something went wrong. Try again, or check CTA's service alerts.
+            </StatusCard>
         );
     }
 
@@ -56,9 +56,9 @@ function Stations(props: StationsProps) {
 
     if (stations.length === 0) {
         return (
-            <Alert severity='warning'>
-                There are no stations to choose from. Please check back later.
-            </Alert>
+            <StatusCard variant="empty" title="No stations available">
+                Check back later.
+            </StatusCard>
         );
     }
 

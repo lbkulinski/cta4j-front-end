@@ -1,7 +1,7 @@
 import {UpcomingBusArrival, useGetBus} from "../api";
 import {AxiosError, isAxiosError} from "axios";
 import useReportError from "../useReportError.ts";
-import ErrorAlert from "../ErrorAlert.tsx";
+import StatusCard from "../StatusCard.tsx";
 import {HolidayCard, HolidayCardSkeleton, HolidayEmpty, HolidaySection} from "./HolidaySection.tsx";
 
 function compareArrivals(arrival0: UpcomingBusArrival, arrival1: UpcomingBusArrival) {
@@ -45,9 +45,9 @@ function HolidayBus() {
 
         return (
             <HolidaySection title="Holiday Bus">
-                <ErrorAlert onRetry={() => refetch()} retrying={isFetching}>
-                    An error occurred while retrieving the Holiday Bus data. Please check back later.
-                </ErrorAlert>
+                <StatusCard variant="error" title="Couldn't load Holiday Bus times" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                    Something went wrong. Try again, or check CTA's service alerts.
+                </StatusCard>
             </HolidaySection>
         );
     }

@@ -1,7 +1,7 @@
-import { Alert, Autocomplete, TextField } from '@mui/material';
+import { Autocomplete, TextField } from '@mui/material';
 import {useGetDirections} from '../api';
 import {AxiosError, isAxiosError} from 'axios';
-import ErrorAlert from '../ErrorAlert.tsx';
+import StatusCard from '../StatusCard.tsx';
 import {SelectSkeleton} from '../Skeletons.tsx';
 import useReportError from '../useReportError.ts';
 
@@ -44,17 +44,17 @@ function Directions(props: DirectionsProps) {
 
             if (statusCode === 404) {
                 return (
-                    <Alert severity='warning'>
-                        There are no directions to choose from. Please check back later.
-                    </Alert>
+                    <StatusCard variant="empty" title="No directions available">
+                        Check back later.
+                    </StatusCard>
                 );
             }
         }
 
         return (
-            <ErrorAlert onRetry={() => refetch()} retrying={isFetching}>
-                An error occurred while retrieving the direction data. Please check back later.
-            </ErrorAlert>
+            <StatusCard variant="error" title="Couldn't load directions" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                Something went wrong. Try again, or check CTA's service alerts.
+            </StatusCard>
         );
     }
 
@@ -66,9 +66,9 @@ function Directions(props: DirectionsProps) {
 
     if (directions.length === 0) {
         return (
-            <Alert severity='warning'>
-                There are no directions to choose from. Please check back later.
-            </Alert>
+            <StatusCard variant="empty" title="No directions available">
+                Check back later.
+            </StatusCard>
         );
     }
 
