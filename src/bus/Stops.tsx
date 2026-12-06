@@ -1,13 +1,16 @@
 import {Alert, Autocomplete, TextField} from '@mui/material';
-import {useRollbar} from '@rollbar/react';
 import {Stop, useGetStops} from '../api';
 import {AxiosError, isAxiosError} from 'axios';
+import ErrorAlert from '../ErrorAlert.tsx';
+import {SelectSkeleton} from '../Skeletons.tsx';
+import useReportError from '../useReportError.ts';
 
 interface StopsProps {
     routeId: string | null;
     direction: string | null;
     stopId: string | null;
     setStopId: (stopId: string | null) => void;
+    onPick?: (stop: { id: string; label: string }) => void;
 }
 
 interface Option {
@@ -16,26 +19,26 @@ interface Option {
 }
 
 function Stops(props: StopsProps) {
-    const { routeId, direction, stopId, setStopId } = props;
-
-    const rollbar = useRollbar();
+    const { routeId, direction, stopId, setStopId, onPick } = props;
 
     const normalizedRouteId = routeId ?? '';
 
     const normalizedDirectionValue = direction ?? '';
 
-    const { data, isLoading, error } = useGetStops(normalizedRouteId, normalizedDirectionValue, {
+    const { data, isLoading, isFetching, error, refetch } = useGetStops(normalizedRouteId, normalizedDirectionValue, {
         query: {
             enabled: routeId != null && direction != null,
         },
     });
+
+    useReportError(error);
 
     if ((routeId == null) || (direction == null)) {
         return null;
     }
 
     if (isLoading) {
-        return null;
+        return <SelectSkeleton />;
     }
 
     if (error) {
@@ -51,12 +54,10 @@ function Stops(props: StopsProps) {
             }
         }
 
-        rollbar.error(error);
-
         return (
-            <Alert severity='error'>
+            <ErrorAlert onRetry={() => refetch()} retrying={isFetching}>
                 An error occurred while retrieving the stop data. Please check back later.
-            </Alert>
+            </ErrorAlert>
         );
     }
 
@@ -102,6 +103,8 @@ function Stops(props: StopsProps) {
                 }
 
                 setStopId(value.id);
+
+                onPick?.(value);
                 
                 localStorage.setItem('stopId', String(value.id));
             }}

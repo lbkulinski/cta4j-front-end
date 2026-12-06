@@ -1,7 +1,9 @@
 import { Alert, Autocomplete, TextField } from '@mui/material';
-import { useRollbar } from '@rollbar/react';
 import { Route, useGetRoutes } from '../api';
 import {AxiosError, isAxiosError} from 'axios';
+import ErrorAlert from '../ErrorAlert.tsx';
+import {SelectSkeleton} from '../Skeletons.tsx';
+import useReportError from '../useReportError.ts';
 
 interface RoutesProps {
     routeId: string | null;
@@ -18,12 +20,12 @@ interface Option {
 function Routes(props: RoutesProps) {
     const { routeId, setRouteId, setDirection, setStopId } = props;
 
-    const { data, isLoading, error } = useGetRoutes();
+    const { data, isLoading, isFetching, error, refetch } = useGetRoutes();
 
-    const rollbar = useRollbar();
+    useReportError(error);
 
     if (isLoading) {
-        return null;
+        return <SelectSkeleton />;
     }
 
     if (error) {
@@ -39,12 +41,10 @@ function Routes(props: RoutesProps) {
             }
         }
 
-        rollbar.error(error);
-
         return (
-            <Alert severity='error'>
+            <ErrorAlert onRetry={() => refetch()} retrying={isFetching}>
                 An error occurred while retrieving the route data. Please check back later.
-            </Alert>
+            </ErrorAlert>
         );
     }
 

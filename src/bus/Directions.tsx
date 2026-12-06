@@ -1,7 +1,9 @@
 import { Alert, Autocomplete, TextField } from '@mui/material';
-import { useRollbar } from '@rollbar/react';
 import {useGetDirections} from '../api';
 import {AxiosError, isAxiosError} from 'axios';
+import ErrorAlert from '../ErrorAlert.tsx';
+import {SelectSkeleton} from '../Skeletons.tsx';
+import useReportError from '../useReportError.ts';
 
 interface DirectionsProps {
     routeId: string | null;
@@ -18,22 +20,22 @@ interface Option {
 function Directions(props: DirectionsProps) {
     const { routeId, direction, setDirection, setStopId } = props;
 
-    const rollbar = useRollbar();
-
     const normalizedRouteId = routeId ?? '';
 
-    const { data, isLoading, error } = useGetDirections(normalizedRouteId, {
+    const { data, isLoading, isFetching, error, refetch } = useGetDirections(normalizedRouteId, {
         query: {
             enabled: routeId != null,
         },
     });
+
+    useReportError(error);
 
     if (routeId == null) {
         return null;
     }
 
     if (isLoading) {
-        return null;
+        return <SelectSkeleton />;
     }
 
     if (error) {
@@ -49,12 +51,10 @@ function Directions(props: DirectionsProps) {
             }
         }
 
-        rollbar.error(error);
-
         return (
-            <Alert severity='error'>
+            <ErrorAlert onRetry={() => refetch()} retrying={isFetching}>
                 An error occurred while retrieving the direction data. Please check back later.
-            </Alert>
+            </ErrorAlert>
         );
     }
 

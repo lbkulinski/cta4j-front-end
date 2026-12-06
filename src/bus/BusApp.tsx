@@ -4,6 +4,15 @@ import Directions from "./Directions.tsx";
 import Stops from "./Stops.tsx";
 import Buses from "./Buses.tsx";
 import useDocumentMetadata from "../useDocumentMetadata.ts";
+import RecentChips from "../RecentChips.tsx";
+import SectionBoundary from "../SectionBoundary.tsx";
+import useRecents, {Recent} from "../useRecents.ts";
+
+interface RecentStop extends Recent {
+    routeId: string;
+    direction: string;
+    stopId: string;
+}
 
 function BusApp() {
     useDocumentMetadata('cta4j — Bus Tracker', 'https://cta4j.com/buses');
@@ -37,6 +46,28 @@ function BusApp() {
         return urlStopId ?? localStorageStopId;
     });
 
+    const {recents, add} = useRecents<RecentStop>('recentStops');
+
+    const activeKey = (routeId && direction && stopId) ? `${routeId}|${direction}|${stopId}` : null;
+
+    const selectRecent = (key: string) => {
+        const recent = recents.find((item) => item.key === key);
+
+        if (!recent) {
+            return;
+        }
+
+        setRouteId(recent.routeId);
+        setDirection(recent.direction);
+        setStopId(recent.stopId);
+
+        localStorage.setItem('routeId', recent.routeId);
+        localStorage.setItem('direction', recent.direction);
+        localStorage.setItem('stopId', recent.stopId);
+
+        window.history.replaceState(null, '', window.location.pathname);
+    };
+
     return (
         <div>
             <Routes
@@ -56,8 +87,22 @@ function BusApp() {
                 direction={direction}
                 stopId={stopId}
                 setStopId={setStopId}
+                onPick={(stop) => {
+                    if (routeId && direction) {
+                        add({
+                            key: `${routeId}|${direction}|${stop.id}`,
+                            label: `${routeId} ${direction} · ${stop.label}`,
+                            routeId,
+                            direction,
+                            stopId: stop.id,
+                        });
+                    }
+                }}
             />
-            <Buses routeId={routeId} stopId={stopId} />
+            <RecentChips label="Recent stops" items={recents} activeKey={activeKey} onSelect={selectRecent} />
+            <SectionBoundary>
+                <Buses routeId={routeId} stopId={stopId} />
+            </SectionBoundary>
         </div>
     );
 }

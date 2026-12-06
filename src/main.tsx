@@ -91,7 +91,10 @@ const queryClient = new QueryClient({
 
                 return failureCount < 2;
             },
-            retryDelay: () => 500
+            retryDelay: () => 500,
+            // Don't poll arrivals from background tabs; refetch as soon as the tab is visible again
+            refetchIntervalInBackground: false,
+            refetchOnWindowFocus: true,
         },
     },
 });

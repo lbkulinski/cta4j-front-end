@@ -1,11 +1,14 @@
 import { Alert, Autocomplete, TextField } from '@mui/material';
-import { useRollbar } from '@rollbar/react';
 import { Station, useGetStations } from '../api';
 import { AxiosError, isAxiosError } from 'axios';
+import ErrorAlert from '../ErrorAlert.tsx';
+import {SelectSkeleton} from '../Skeletons.tsx';
+import useReportError from '../useReportError.ts';
 
 interface StationsProps {
     stationId: string | null;
     setStationId: (stationId: string | null) => void;
+    onPick?: (station: { id: string; label: string }) => void;
 }
 
 interface Option {
@@ -14,14 +17,15 @@ interface Option {
 }
 
 function Stations(props: StationsProps) {
-    const { stationId, setStationId } = props;
+    const { stationId, setStationId, onPick } = props;
 
-    const { data, isLoading, error } = useGetStations();
+    const { data, isLoading, isFetching, error, refetch } = useGetStations();
+
+    useReportError(error);
     
-    const rollbar = useRollbar();
 
     if (isLoading) {
-        return null;
+        return <SelectSkeleton />;
     }
 
     if (error) {
@@ -37,12 +41,10 @@ function Stations(props: StationsProps) {
             }
         }
 
-        rollbar.error(error);
-
         return (
-            <Alert severity='error'>
+            <ErrorAlert onRetry={() => refetch()} retrying={isFetching}>
                 An error occurred while retrieving the station data. Please check back later.
-            </Alert>
+            </ErrorAlert>
         );
     }
 
@@ -91,6 +93,8 @@ function Stations(props: StationsProps) {
                 }
 
                 setStationId(value.id);
+
+                onPick?.(value);
 
                 localStorage.setItem('stationId', String(value.id));
 

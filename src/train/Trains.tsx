@@ -1,7 +1,10 @@
-import {Alert, Box, CircularProgress, Paper, Typography} from '@mui/material';
-import {useRollbar} from '@rollbar/react';
+import {Alert, Box, Paper, Typography} from '@mui/material';
 import {StationArrival, useGetStationArrivals} from '../api';
 import {AxiosError, isAxiosError} from 'axios';
+import ErrorAlert from '../ErrorAlert.tsx';
+import {ArrivalCardsSkeleton} from '../Skeletons.tsx';
+import UpdatedStatus from '../UpdatedStatus.tsx';
+import useReportError from '../useReportError.ts';
 
 interface TrainsProps {
     stationId: string | null;
@@ -135,11 +138,9 @@ function compareArrivals(arrival0: StationArrival, arrival1: StationArrival) {
 function Trains(props: TrainsProps) {
     const stationId = props.stationId;
 
-    const rollbar = useRollbar();
-
     const normalizedStationId = stationId ?? "";
 
-    const { data, isLoading, isFetching, dataUpdatedAt, error } = useGetStationArrivals(
+    const { data, isLoading, isFetching, dataUpdatedAt, error, refetch } = useGetStationArrivals(
         normalizedStationId,
         {
             query: {
@@ -148,6 +149,8 @@ function Trains(props: TrainsProps) {
             },
         }
     );
+
+    useReportError(error);
 
     if (stationId == null) {
         return (
@@ -160,7 +163,7 @@ function Trains(props: TrainsProps) {
     }
 
     if (isLoading) {
-        return null;
+        return <ArrivalCardsSkeleton />;
     }
 
     if (error) {
@@ -176,12 +179,10 @@ function Trains(props: TrainsProps) {
             }
         }
 
-        rollbar.error(error);
-
         return (
-            <Alert severity="error">
+            <ErrorAlert onRetry={() => refetch()} retrying={isFetching}>
                 An error occurred while retrieving the train data. Please check back later.
-            </Alert>
+            </ErrorAlert>
         );
     }
 
@@ -201,18 +202,9 @@ function Trains(props: TrainsProps) {
 
     const sortedData = [...arrivals].sort(compareArrivals);
 
-    const updatedAt = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : null;
-
     return (
         <Box>
-            <Box sx={{ px: 1.5, py: 1, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
-                {isFetching && <CircularProgress size={12} thickness={5} sx={{ color: '#555' }} />}
-                {updatedAt && (
-                    <Typography variant="caption" sx={{ color: '#555' }}>
-                        Updated {updatedAt}
-                    </Typography>
-                )}
-            </Box>
+            <UpdatedStatus updatedAt={dataUpdatedAt} isFetching={isFetching} sx={{ px: 1.5, py: 1, minHeight: 36 }} />
             {getTable(sortedData)}
         </Box>
     );

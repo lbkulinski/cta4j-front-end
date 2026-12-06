@@ -2,6 +2,9 @@ import React from 'react';
 import Trains from "./Trains.tsx";
 import Stations from "./Stations.tsx";
 import useDocumentMetadata from "../useDocumentMetadata.ts";
+import RecentChips from "../RecentChips.tsx";
+import SectionBoundary from "../SectionBoundary.tsx";
+import useRecents, {Recent} from "../useRecents.ts";
 
 function TrainApp() {
     useDocumentMetadata('cta4j — Train Tracker', 'https://cta4j.com/');
@@ -15,10 +18,27 @@ function TrainApp() {
         return urlStationId ?? localStorageStationId;
     });
 
+    const {recents, add} = useRecents<Recent>('recentStations');
+
+    const selectRecent = (id: string) => {
+        setStationId(id);
+
+        localStorage.setItem('stationId', id);
+
+        window.history.replaceState(null, '', window.location.pathname);
+    };
+
     return (
         <div>
-            <Stations stationId={stationId} setStationId={setStationId} />
-            <Trains stationId={stationId} />
+            <Stations
+                stationId={stationId}
+                setStationId={setStationId}
+                onPick={(station) => add({key: station.id, label: station.label})}
+            />
+            <RecentChips label="Recent stations" items={recents} activeKey={stationId} onSelect={selectRecent} />
+            <SectionBoundary>
+                <Trains stationId={stationId} />
+            </SectionBoundary>
         </div>
     );
 }

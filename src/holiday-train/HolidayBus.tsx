@@ -1,7 +1,8 @@
-import {useRollbar} from "@rollbar/react";
 import {UpcomingBusArrival, useGetBus} from "../api";
 import {AxiosError, isAxiosError} from "axios";
-import {HolidayCard, HolidayEmpty, HolidayMessage, HolidaySection} from "./HolidaySection.tsx";
+import useReportError from "../useReportError.ts";
+import ErrorAlert from "../ErrorAlert.tsx";
+import {HolidayCard, HolidayCardSkeleton, HolidayEmpty, HolidaySection} from "./HolidaySection.tsx";
 
 function compareArrivals(arrival0: UpcomingBusArrival, arrival1: UpcomingBusArrival) {
     const timeComparison = new Date(arrival0.arrivalTime).getTime() - new Date(arrival1.arrivalTime).getTime();
@@ -18,9 +19,7 @@ const notRunning = (
 function HolidayBus() {
     const id = "4374";
 
-    const rollbar = useRollbar();
-
-    const { data, isLoading, isFetching, dataUpdatedAt, error } = useGetBus(
+    const { data, isLoading, isFetching, dataUpdatedAt, error, refetch } = useGetBus(
         id,
         {
             query: {
@@ -29,8 +28,14 @@ function HolidayBus() {
         }
     );
 
+    useReportError(error);
+
     if (isLoading) {
-        return null;
+        return (
+            <HolidaySection title="Holiday Bus">
+                <HolidayCardSkeleton />
+            </HolidaySection>
+        );
     }
 
     if (error) {
@@ -38,13 +43,11 @@ function HolidayBus() {
             return notRunning;
         }
 
-        rollbar.error(error);
-
         return (
             <HolidaySection title="Holiday Bus">
-                <HolidayMessage>
+                <ErrorAlert onRetry={() => refetch()} retrying={isFetching}>
                     An error occurred while retrieving the Holiday Bus data. Please check back later.
-                </HolidayMessage>
+                </ErrorAlert>
             </HolidaySection>
         );
     }

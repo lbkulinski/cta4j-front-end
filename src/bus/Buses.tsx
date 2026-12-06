@@ -1,7 +1,10 @@
-import {Alert, Box, CircularProgress, Paper, Typography} from '@mui/material';
-import {useRollbar} from '@rollbar/react';
+import {Alert, Box, Paper, Typography} from '@mui/material';
 import {StopArrival, useGetStopArrivals} from '../api';
 import {AxiosError, isAxiosError} from 'axios';
+import ErrorAlert from '../ErrorAlert.tsx';
+import {ArrivalCardsSkeleton} from '../Skeletons.tsx';
+import UpdatedStatus from '../UpdatedStatus.tsx';
+import useReportError from '../useReportError.ts';
 
 interface BusesProps {
     routeId: string | null;
@@ -89,18 +92,18 @@ function compareBuses(arrival0: StopArrival, arrival1: StopArrival) {
 function Buses(props: BusesProps) {
     const { routeId, stopId } = props;
 
-    const rollbar = useRollbar();
-
     const normalizedRouteId = routeId ?? '';
 
     const normalizedStopId = stopId ?? '';
 
-    const { data, error, isLoading, isFetching, dataUpdatedAt } = useGetStopArrivals(normalizedRouteId, normalizedStopId, {
+    const { data, error, isLoading, isFetching, dataUpdatedAt, refetch } = useGetStopArrivals(normalizedRouteId, normalizedStopId, {
         query: {
             enabled: (routeId != null) && (stopId != null),
             refetchInterval: 30000,
         },
     });
+
+    useReportError(error);
 
     if (routeId == null) {
         return (
@@ -117,7 +120,7 @@ function Buses(props: BusesProps) {
     }
 
     if (isLoading) {
-        return null;
+        return <ArrivalCardsSkeleton />;
     }
 
     if (error) {
@@ -133,12 +136,10 @@ function Buses(props: BusesProps) {
             }
         }
 
-        rollbar.error(error);
-
         return (
-            <Alert severity="error">
+            <ErrorAlert onRetry={() => refetch()} retrying={isFetching}>
                 An error occurred while retrieving the bus data. Please check back later.
-            </Alert>
+            </ErrorAlert>
         );
     }
 
@@ -158,18 +159,9 @@ function Buses(props: BusesProps) {
 
     const sortedData = [...arrivals].sort(compareBuses);
 
-    const updatedAt = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : null;
-
     return (
         <Box>
-            <Box sx={{ px: 1.5, py: 1, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
-                {isFetching && <CircularProgress size={12} thickness={5} sx={{ color: '#555' }} />}
-                {updatedAt && (
-                    <Typography variant="caption" sx={{ color: '#555' }}>
-                        Updated {updatedAt}
-                    </Typography>
-                )}
-            </Box>
+            <UpdatedStatus updatedAt={dataUpdatedAt} isFetching={isFetching} sx={{ px: 1.5, py: 1, minHeight: 36 }} />
             {getTable(sortedData)}
         </Box>
     );

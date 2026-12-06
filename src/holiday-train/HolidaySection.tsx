@@ -1,5 +1,7 @@
-import {Alert, Box, Button, CircularProgress, Paper, Typography} from '@mui/material';
+import {Box, Button, Paper, Typography} from '@mui/material';
 import {ReactNode, useState} from 'react';
+import {HolidayRowsSkeleton} from '../Skeletons.tsx';
+import UpdatedStatus from '../UpdatedStatus.tsx';
 
 export interface HolidayRow {
     key: string;
@@ -26,8 +28,12 @@ export function HolidaySection({title, children}: HolidaySectionProps) {
     );
 }
 
-export function HolidayMessage({children}: { children: ReactNode }) {
-    return <Alert severity="error">{children}</Alert>;
+export function HolidayCardSkeleton() {
+    return (
+        <Paper sx={{backgroundColor: '#171717', border: '1px solid #2a2a2a', borderRadius: 2, overflow: 'hidden'}}>
+            <HolidayRowsSkeleton />
+        </Paper>
+    );
 }
 
 export function HolidayEmpty({vehicle}: { vehicle: string }) {
@@ -70,10 +76,6 @@ export function HolidayCard({heading, meta, headerColor, headerTextColor = '#fff
     const [expanded, setExpanded] = useState(false);
 
     const visibleRows = expanded ? rows : rows.slice(0, COLLAPSED_ROW_COUNT);
-
-    const updated = updatedAt
-        ? new Date(updatedAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false})
-        : null;
 
     return (
         <Box>
@@ -131,14 +133,7 @@ export function HolidayCard({heading, meta, headerColor, headerTextColor = '#fff
                     </Button>
                 )}
             </Paper>
-            <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1, mt: 0.75}}>
-                {isFetching && <CircularProgress size={12} thickness={5} sx={{color: '#555'}} />}
-                {updated && (
-                    <Typography variant="caption" sx={{color: '#555'}}>
-                        Updated {updated}
-                    </Typography>
-                )}
-            </Box>
+            <UpdatedStatus updatedAt={updatedAt} isFetching={isFetching} sx={{mt: 0.75}} />
         </Box>
     );
 }
