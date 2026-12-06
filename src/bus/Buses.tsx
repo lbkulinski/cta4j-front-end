@@ -1,6 +1,5 @@
 import {Box, Paper, Typography} from '@mui/material';
 import {StopArrival, useGetStopArrivals} from '../api';
-import {AxiosError, isAxiosError} from 'axios';
 import StatusCard from '../StatusCard.tsx';
 import {ArrivalCardsSkeleton} from '../Skeletons.tsx';
 import UpdatedStatus from '../UpdatedStatus.tsx';
@@ -103,7 +102,7 @@ function Buses(props: BusesProps) {
 
     const normalizedStopId = stopId ?? '';
 
-    const { data, error, isLoading, isFetching, dataUpdatedAt, refetch, errorUpdatedAt } = useGetStopArrivals(normalizedRouteId, normalizedStopId, {
+    const { data, error, isLoading, isFetching, dataUpdatedAt, refetch } = useGetStopArrivals(normalizedRouteId, normalizedStopId, {
         query: {
             enabled: (routeId != null) && (stopId != null),
             refetchInterval: 30000,
@@ -145,14 +144,6 @@ function Buses(props: BusesProps) {
     }
 
     if (error) {
-        if (isAxiosError(error)) {
-            const statusCode = (error as AxiosError).response?.status;
-
-            if (statusCode === 404) {
-                return emptyState(errorUpdatedAt);
-            }
-        }
-
         // A failed refresh keeps the last good data on screen; the error card is only for when there is none
         if (data === undefined) {
             return (

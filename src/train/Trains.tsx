@@ -1,6 +1,5 @@
 import {Box, Paper, Typography} from '@mui/material';
 import {StationArrival, useGetStationArrivals} from '../api';
-import {AxiosError, isAxiosError} from 'axios';
 import StatusCard from '../StatusCard.tsx';
 import {ArrivalCardsSkeleton} from '../Skeletons.tsx';
 import UpdatedStatus from '../UpdatedStatus.tsx';
@@ -148,7 +147,7 @@ function Trains(props: TrainsProps) {
 
     const normalizedStationId = stationId ?? "";
 
-    const { data, isLoading, isFetching, dataUpdatedAt, error, refetch, errorUpdatedAt } = useGetStationArrivals(
+    const { data, isLoading, isFetching, dataUpdatedAt, error, refetch } = useGetStationArrivals(
         normalizedStationId,
         {
             query: {
@@ -186,14 +185,6 @@ function Trains(props: TrainsProps) {
     }
 
     if (error) {
-        if (isAxiosError(error)) {
-            const statusCode = (error as AxiosError).response?.status;
-
-            if (statusCode === 404) {
-                return emptyState(errorUpdatedAt);
-            }
-        }
-
         // A failed refresh keeps the last good data on screen; the error card is only for when there is none
         if (data === undefined) {
             return (
