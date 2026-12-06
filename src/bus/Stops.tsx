@@ -117,9 +117,9 @@ function Stops(props: StopsProps) {
             onChange={(_, value) => {
                 if (!value) {
                     setStopId(null);
-                    
+
                     localStorage.removeItem('stopId');
-                    
+
                     return;
                 }
 
@@ -129,7 +129,7 @@ function Stops(props: StopsProps) {
 
                 // Closes the on-screen keyboard; the choice is made
                 inputRef.current?.blur();
-                
+
                 localStorage.setItem('stopId', String(value.id));
             }}
         />

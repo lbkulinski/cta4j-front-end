@@ -26,43 +26,33 @@ function abbreviateDirection(direction: string) {
     return directionAbbreviations[direction] ?? direction;
 }
 
+const SELECTION_PARAMS = ['routeId', 'direction', 'stopId'];
+
+function isRecentStop(item: Recent) {
+    const stop = item as Partial<RecentStop>;
+
+    return typeof stop.routeId === 'string' && typeof stop.direction === 'string' && typeof stop.stopId === 'string';
+}
+
+// A selection in the URL (a shared or old bookmarked link) replaces the saved one outright. Mixing them could
+// pair a linked route with a stop or direction saved for a different route.
+function initialValue(name: string) {
+    const searchParams = new URLSearchParams(window.location.search);
+
+    const hasUrlSelection = SELECTION_PARAMS.some((param) => searchParams.has(param));
+
+    return searchParams.get(name) ?? (hasUrlSelection ? null : localStorage.getItem(name));
+}
+
 function BusApp() {
     useDocumentMetadata('cta4j — Bus Tracker', 'https://cta4j.com/buses');
-    // A selection in the URL (a shared or old bookmarked link) replaces the saved one outright. Mixing them could
-    // pair a linked route with a stop or direction saved for a different route.
-    const hasUrlSelection = ['routeId', 'direction', 'stopId'].some((name) => new URLSearchParams(window.location.search).has(name));
+    const [routeId, setRouteId] = React.useState<string | null>(() => initialValue('routeId'));
 
-    const [routeId, setRouteId] = React.useState<string | null>(() => {
-        const searchParams = new URLSearchParams(window.location.search);
+    const [direction, setDirection] = React.useState<string | null>(() => initialValue('direction'));
 
-        const urlRouteId = searchParams.get('routeId');
+    const [stopId, setStopId] = React.useState<string | null>(() => initialValue('stopId'));
 
-        const localStorageRouteId = hasUrlSelection ? null : localStorage.getItem('routeId');
-
-        return urlRouteId ?? localStorageRouteId;
-    });
-
-    const [direction, setDirection] = React.useState<string | null>(() => {
-        const searchParams = new URLSearchParams(window.location.search);
-
-        const urlDirection = searchParams.get('direction');
-
-        const localStorageDirection = hasUrlSelection ? null : localStorage.getItem('direction');
-
-        return urlDirection ?? localStorageDirection;
-    });
-
-    const [stopId, setStopId] = React.useState<string | null>(() => {
-        const searchParams = new URLSearchParams(window.location.search);
-
-        const urlStopId = searchParams.get('stopId');
-
-        const localStorageStopId = hasUrlSelection ? null : localStorage.getItem('stopId');
-
-        return urlStopId ?? localStorageStopId;
-    });
-
-    const {recents, add, remove} = useRecents<RecentStop>('recentStops');
+    const {recents, add, remove} = useRecents<RecentStop>('recentStops', isRecentStop);
 
     // If the route list can't be shown, the chips would sit among error cards, so hide them
     const routesUnavailable = useRoutesUnavailable();
@@ -71,6 +61,18 @@ function BusApp() {
     const [focusTarget, setFocusTarget] = React.useState<'direction' | 'stop' | null>(null);
 
     const clearFocusTarget = React.useCallback(() => setFocusTarget(null), []);
+
+    // If the next picker never appears (slow, empty or failed list), drop the request instead of grabbing focus
+    // whenever it finally loads.
+    React.useEffect(() => {
+        if (focusTarget === null) {
+            return;
+        }
+
+        const id = window.setTimeout(clearFocusTarget, 3000);
+
+        return () => window.clearTimeout(id);
+    }, [focusTarget, clearFocusTarget]);
 
     const activeKey = (routeId && direction && stopId) ? `${routeId}|${direction}|${stopId}` : null;
 

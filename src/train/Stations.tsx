@@ -25,7 +25,7 @@ function Stations(props: StationsProps) {
     const inputRef = useRef<HTMLInputElement>(null);
 
     useReportError(error);
-    
+
 
     if (isLoading) {
         return <SelectSkeleton />;

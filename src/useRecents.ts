@@ -1,4 +1,4 @@
-import {useCallback, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
 
 export interface Recent {
     key: string;
@@ -12,7 +12,7 @@ const SHOWN_MAX = 3;
 // Each pick fades every other entry a little, so a stop you stopped using eventually makes room for a new one
 const DECAY = 0.9;
 
-function load<T extends Recent>(storageKey: string): Stored<T>[] {
+function load<T extends Recent>(storageKey: string, isValid?: (item: Recent) => boolean): Stored<T>[] {
     try {
         const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
 
@@ -21,7 +21,7 @@ function load<T extends Recent>(storageKey: string): Stored<T>[] {
         }
 
         return parsed
-            .filter((item) => typeof item?.key === 'string' && typeof item?.label === 'string')
+            .filter((item) => typeof item?.key === 'string' && typeof item?.label === 'string' && (isValid?.(item) ?? true))
             .map((item) => ({
                 ...item,
                 count: typeof item.count === 'number' ? item.count : 1,
@@ -39,8 +39,23 @@ function byScore<T extends Recent>(a: Stored<T>, b: Stored<T>) {
 
 // Remembers the stops a person picks. The most-used few are shown, in a fixed order (the order they were first
 // used), so a chip stays where the person expects it instead of moving after every pick.
-export default function useRecents<T extends Recent>(storageKey: string) {
-    const [stored, setStored] = useState<Stored<T>[]>(() => load<T>(storageKey));
+//
+// `isValid` lets a caller reject saved entries that lack the extra fields its own type needs.
+export default function useRecents<T extends Recent>(storageKey: string, isValid?: (item: Recent) => boolean) {
+    const [stored, setStored] = useState<Stored<T>[]>(() => load<T>(storageKey, isValid));
+
+    // Another tab saved its own picks; follow them so this tab doesn't overwrite them with a stale list
+    useEffect(() => {
+        const onStorage = (event: StorageEvent) => {
+            if (event.key === storageKey) {
+                setStored(load<T>(storageKey, isValid));
+            }
+        };
+
+        window.addEventListener('storage', onStorage);
+
+        return () => window.removeEventListener('storage', onStorage);
+    }, [storageKey, isValid]);
 
     const save = useCallback((next: Stored<T>[]) => {
         setStored(next);
@@ -73,5 +88,5 @@ export default function useRecents<T extends Recent>(storageKey: string) {
         [stored],
     );
 
-    return {recents: recents as T[], add, remove};
+    return {recents, add, remove};
 }
