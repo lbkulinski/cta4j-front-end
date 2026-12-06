@@ -7,6 +7,7 @@ import useDocumentMetadata from "../useDocumentMetadata.ts";
 import RecentChips from "../RecentChips.tsx";
 import SectionBoundary from "../SectionBoundary.tsx";
 import useRecents, {Recent} from "../useRecents.ts";
+import {useRoutesUnavailable} from "./useUpstreamUnavailable.ts";
 
 interface RecentStop extends Recent {
     routeId: string;
@@ -58,6 +59,9 @@ function BusApp() {
     });
 
     const {recents, add, remove} = useRecents<RecentStop>('recentStops');
+
+    // If the route list can't be shown, the chips would sit among error cards, so hide them
+    const routesUnavailable = useRoutesUnavailable();
 
     // Which picker should take focus next, so choosing a route leads on to its direction, then its stop
     const [focusTarget, setFocusTarget] = React.useState<'direction' | 'stop' | null>(null);
@@ -125,7 +129,9 @@ function BusApp() {
                     }
                 }}
             />
-            <RecentChips label="Recent stops" items={recents} activeKey={activeKey} onSelect={selectRecent} onRemove={remove} />
+            {!routesUnavailable && (
+                <RecentChips label="Recent stops" items={recents} activeKey={activeKey} onSelect={selectRecent} onRemove={remove} />
+            )}
             <SectionBoundary>
                 <Buses routeId={routeId} direction={direction} stopId={stopId} />
             </SectionBoundary>

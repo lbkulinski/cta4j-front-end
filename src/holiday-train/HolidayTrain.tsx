@@ -58,13 +58,16 @@ function HolidayTrain() {
             return notRunning;
         }
 
-        return (
-            <HolidaySection title="Holiday Train">
-                <StatusCard variant="error" title="Couldn't load Holiday Train times" onRetry={() => refetch()} retrying={isFetching} alertsLink flush>
-                    Something went wrong. Try again, or check CTA's service alerts.
-                </StatusCard>
-            </HolidaySection>
-        );
+        // A failed refresh keeps the last good data on screen; the error card is only for when there is none
+        if (data === undefined) {
+            return (
+                <HolidaySection title="Holiday Train">
+                    <StatusCard variant="error" title="Couldn't load Holiday Train times" onRetry={() => refetch()} retrying={isFetching} alertsLink flush>
+                        Something went wrong. Try again, or check CTA's service alerts.
+                    </StatusCard>
+                </HolidaySection>
+            );
+        }
     }
 
     const train = data?.data ?? null;
@@ -99,6 +102,8 @@ function HolidayTrain() {
                 }))}
                 updatedAt={dataUpdatedAt}
                 isFetching={isFetching}
+                failed={!!error}
+                onRetry={() => refetch()}
             />
         </HolidaySection>
     );

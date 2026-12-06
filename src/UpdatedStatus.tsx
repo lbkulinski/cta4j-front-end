@@ -1,4 +1,4 @@
-import {Box, CircularProgress, Typography} from '@mui/material';
+import {Box, Button, CircularProgress, Typography} from '@mui/material';
 import {SxProps, Theme} from '@mui/material/styles';
 import {useEffect, useState} from 'react';
 
@@ -7,6 +7,9 @@ const STALE_AFTER_MS = 90_000;
 interface UpdatedStatusProps {
     updatedAt: number;
     isFetching: boolean;
+    // The latest refresh failed but the last good data is still on screen
+    failed?: boolean;
+    onRetry?: () => void;
     sx?: SxProps<Theme>;
 }
 
@@ -24,7 +27,7 @@ function formatAge(ageMs: number) {
     return `${Math.floor(seconds / 60)}m ago`;
 }
 
-export default function UpdatedStatus({updatedAt, isFetching, sx}: UpdatedStatusProps) {
+export default function UpdatedStatus({updatedAt, isFetching, failed = false, onRetry, sx}: UpdatedStatusProps) {
     const [now, setNow] = useState(() => Date.now());
 
     useEffect(() => {
@@ -47,24 +50,35 @@ export default function UpdatedStatus({updatedAt, isFetching, sx}: UpdatedStatus
 
     const stale = updatedAt > 0 && age > STALE_AFTER_MS;
 
-    // Coming back to a hidden window, the data is old but a refresh is already running, so don't call it out of date
-    const refreshing = stale && isFetching;
+    // Coming back to a hidden window, or retrying after a failure, the data is old but a refresh is already running
+    const refreshing = (stale || failed) && isFetching;
+
+    const warning = (stale || failed) && !refreshing;
 
     const exactTime = updatedAt
         ? new Date(updatedAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false})
         : undefined;
 
+    const text = refreshing
+        ? 'Updating…'
+        : `${failed ? "Couldn't refresh · " : stale ? 'Out of date · ' : ''}Updated ${formatAge(age)}`;
+
     return (
         <Box sx={[{display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1}, ...(Array.isArray(sx) ? sx : [sx])]}>
-            {isFetching && <CircularProgress size={12} thickness={5} sx={{color: '#555'}} />}
+            {isFetching && <CircularProgress size={12} thickness={5} sx={{color: '#8a8a8a'}} />}
             {updatedAt > 0 && (
                 <Typography
                     variant="caption"
                     title={exactTime ? `Last updated at ${exactTime}` : undefined}
-                    sx={{color: stale && !refreshing ? '#ffb74d' : '#555', fontVariantNumeric: 'tabular-nums'}}
+                    sx={{color: warning ? '#ffb74d' : '#8a8a8a', fontVariantNumeric: 'tabular-nums'}}
                 >
-                    {refreshing ? 'Updating…' : `${stale ? 'Out of date · ' : ''}Updated ${formatAge(age)}`}
+                    {text}
                 </Typography>
+            )}
+            {failed && !isFetching && onRetry && (
+                <Button size="small" onClick={onRetry} sx={{minWidth: 0, minHeight: 32, px: 1, color: '#ffb74d'}}>
+                    Retry
+                </Button>
             )}
         </Box>
     );

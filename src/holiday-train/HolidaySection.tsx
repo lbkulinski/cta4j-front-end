@@ -68,11 +68,13 @@ interface HolidayCardProps {
     rows: HolidayRow[];
     updatedAt: number;
     isFetching: boolean;
+    failed: boolean;
+    onRetry: () => void;
 }
 
 const COLLAPSED_ROW_COUNT = 5;
 
-export function HolidayCard({heading, meta, headerColor, headerTextColor = '#fff', columnLabel, itemNoun, rows, updatedAt, isFetching}: HolidayCardProps) {
+export function HolidayCard({heading, meta, headerColor, headerTextColor = '#fff', columnLabel, itemNoun, rows, updatedAt, isFetching, failed, onRetry}: HolidayCardProps) {
     const [expanded, setExpanded] = useState(false);
 
     const visibleRows = expanded ? rows : rows.slice(0, COLLAPSED_ROW_COUNT);
@@ -133,7 +135,7 @@ export function HolidayCard({heading, meta, headerColor, headerTextColor = '#fff
                     </Button>
                 )}
             </Paper>
-            <UpdatedStatus updatedAt={updatedAt} isFetching={isFetching} sx={{mt: 0.75}} />
+            <UpdatedStatus updatedAt={updatedAt} isFetching={isFetching} failed={failed} onRetry={onRetry} sx={{mt: 0.75}} />
         </Box>
     );
 }

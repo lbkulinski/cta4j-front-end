@@ -153,11 +153,14 @@ function Buses(props: BusesProps) {
             }
         }
 
-        return (
-            <StatusCard variant="error" title="Couldn't load bus times" onRetry={() => refetch()} retrying={isFetching} alertsLink>
-                Something went wrong. Try again, or check CTA's service alerts.
-            </StatusCard>
-        );
+        // A failed refresh keeps the last good data on screen; the error card is only for when there is none
+        if (data === undefined) {
+            return (
+                <StatusCard variant="error" title="Couldn't load bus times" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                    Something went wrong. Try again, or check CTA's service alerts.
+                </StatusCard>
+            );
+        }
     }
 
     if (data === undefined) {
@@ -174,7 +177,7 @@ function Buses(props: BusesProps) {
 
     return (
         <Box>
-            <UpdatedStatus updatedAt={dataUpdatedAt} isFetching={isFetching} sx={{ px: 1.5, py: 1, minHeight: 36 }} />
+            <UpdatedStatus updatedAt={dataUpdatedAt} isFetching={isFetching} failed={!!error} onRetry={() => refetch()} sx={{ px: 1.5, py: 1, minHeight: 36 }} />
             {getTable(sortedData)}
         </Box>
     );

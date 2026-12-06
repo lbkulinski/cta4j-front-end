@@ -42,11 +42,14 @@ function Routes(props: RoutesProps) {
             }
         }
 
-        return (
-            <StatusCard variant="error" title="Couldn't load routes" onRetry={() => refetch()} retrying={isFetching} alertsLink>
-                Something went wrong. Try again, or check CTA's service alerts.
-            </StatusCard>
-        );
+        // A failed refresh keeps the last good data on screen; the error card is only for when there is none
+        if (data === undefined) {
+            return (
+                <StatusCard variant="error" title="Couldn't load routes" onRetry={() => refetch()} retrying={isFetching} alertsLink>
+                    Something went wrong. Try again, or check CTA's service alerts.
+                </StatusCard>
+            );
+        }
     }
 
     if (data === undefined) {
