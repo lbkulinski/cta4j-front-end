@@ -141,7 +141,7 @@ function Buses(props: BusesProps) {
     );
 
     if (isLoading) {
-        return <ArrivalCardsSkeleton />;
+        return <ArrivalCardsSkeleton cards={1} />;
     }
 
     if (error) {
