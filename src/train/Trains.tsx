@@ -71,6 +71,11 @@ function getTable(arrivals: StationArrival[]) {
                                         <Typography variant="h5" aria-label={`${firstLabel}${statusSuffix}`} sx={{ fontWeight: 700, color: firstColor, lineHeight: 1, fontSize: compact ? { xs: '1.2rem', sm: '1.5rem' } : undefined }}>
                                             {firstLabel}
                                         </Typography>
+                                        {first.run && (
+                                            <Typography variant="caption" sx={{ display: 'block', color: '#808080', mt: 0.5, lineHeight: 1.2, fontSize: compact ? { xs: '0.65rem', sm: '0.7rem' } : '0.7rem' }}>
+                                                Run {first.run}
+                                            </Typography>
+                                        )}
                                         {rest.length > 0 && (
                                             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>
                                                 {rest.map((arrival) => {

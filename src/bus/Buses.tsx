@@ -55,6 +55,11 @@ function getTable(arrivals: StopArrival[]) {
                             <Typography variant="h5" aria-label={`${firstLabel}${statusSuffix}`} sx={{ fontWeight: 700, color: firstColor, lineHeight: 1 }}>
                                 {firstLabel}
                             </Typography>
+                            {first.vehicleId && (
+                                <Typography variant="caption" sx={{ display: 'block', color: '#808080', mt: 0.5, lineHeight: 1.2, fontSize: '0.7rem' }}>
+                                    Bus {first.vehicleId}
+                                </Typography>
+                            )}
                             {rest.length > 0 && (
                                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>
                                     {rest.map((arrival) => {
