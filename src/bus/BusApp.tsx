@@ -46,11 +46,50 @@ function initialValue(name: string) {
 
 function BusApp() {
     useDocumentMetadata('cta4j — Bus Tracker', 'https://cta4j.com/buses');
-    const [routeId, setRouteId] = React.useState<string | null>(() => initialValue('routeId'));
+    const [routeId, setRouteIdState] = React.useState<string | null>(() => initialValue('routeId'));
 
-    const [direction, setDirection] = React.useState<string | null>(() => initialValue('direction'));
+    const [direction, setDirectionState] = React.useState<string | null>(() => initialValue('direction'));
 
-    const [stopId, setStopId] = React.useState<string | null>(() => initialValue('stopId'));
+    const [stopId, setStopIdState] = React.useState<string | null>(() => initialValue('stopId'));
+
+    // Picks made by hand are saved as one complete selection. Without this, opening a link for route 22 while route 49
+    // is saved, then choosing a stop, would store 22's stop beside 49 and pair them on the next visit.
+    // Opening a link alone saves nothing: this stays off until the person changes something.
+    const picked = React.useRef(false);
+
+    const setRouteId = React.useCallback((value: string | null) => {
+        picked.current = true;
+
+        setRouteIdState(value);
+    }, []);
+
+    const setDirection = React.useCallback((value: string | null) => {
+        picked.current = true;
+
+        setDirectionState(value);
+    }, []);
+
+    const setStopId = React.useCallback((value: string | null) => {
+        picked.current = true;
+
+        setStopIdState(value);
+    }, []);
+
+    React.useEffect(() => {
+        if (!picked.current) {
+            return;
+        }
+
+        const selection = {routeId, direction, stopId};
+
+        for (const [name, value] of Object.entries(selection)) {
+            if (value === null) {
+                localStorage.removeItem(name);
+            } else {
+                localStorage.setItem(name, value);
+            }
+        }
+    }, [routeId, direction, stopId]);
 
     const {recents, add, remove} = useRecents<RecentStop>('recentStops', isRecentStop);
 
@@ -138,7 +177,8 @@ function BusApp() {
             {!routesUnavailable && (
                 <RecentChips label="Recent stops" items={recents} activeKey={activeKey} onSelect={selectRecent} onRemove={remove} />
             )}
-            <SectionBoundary>
+            {/* Keyed by selection so choosing another stop recovers a section that crashed */}
+            <SectionBoundary key={`${routeId}|${direction}|${stopId}`}>
                 <Buses routeId={routeId} direction={direction} stopId={stopId} />
             </SectionBoundary>
         </div>

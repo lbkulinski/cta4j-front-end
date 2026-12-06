@@ -98,6 +98,8 @@ export default function RecentChips({label, items, activeKey, onSelect, onRemove
                                     backgroundColor: 'rgba(255, 255, 255, 0.16)',
                                 },
                                 '&.MuiChip-outlined:focus, &.MuiChip-outlined.Mui-focusVisible': {backgroundColor: 'transparent'},
+                                // Hover and touch tints are suppressed above, so keyboard focus gets its own visible ring
+                                '&.Mui-focusVisible': {outline: '2px solid #90caf9', outlineOffset: 2},
                                 '@media (hover: none)': {
                                     '&.MuiChip-outlined:hover': {backgroundColor: 'transparent'},
                                 },

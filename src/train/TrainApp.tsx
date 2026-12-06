@@ -48,7 +48,8 @@ function TrainApp() {
             {!stationsUnavailable && (
                 <RecentChips label="Recent stations" items={recents} activeKey={stationId} onSelect={selectRecent} onRemove={remove} />
             )}
-            <SectionBoundary>
+            {/* Keyed by station so choosing another one recovers a section that crashed */}
+            <SectionBoundary key={stationId ?? 'none'}>
                 <Trains stationId={stationId} />
             </SectionBoundary>
         </div>

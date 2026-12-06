@@ -131,9 +131,9 @@ function Buses(props: BusesProps) {
     }
 
     // Keep the "Updated" row so it's clear the page is still checking
-    const emptyState = (checkedAt: number) => (
+    const emptyState = (checkedAt: number, failed = false) => (
         <Box>
-            <UpdatedStatus updatedAt={checkedAt} isFetching={isFetching} sx={{ px: 1.5, py: 1, minHeight: 36 }} />
+            <UpdatedStatus updatedAt={checkedAt} isFetching={isFetching} failed={failed} onRetry={() => refetch()} sx={{ px: 1.5, py: 1, minHeight: 36 }} />
             <StatusCard variant="empty" title="No buses right now">
                 There are no upcoming buses at this stop. Check back soon.
             </StatusCard>
@@ -170,7 +170,8 @@ function Buses(props: BusesProps) {
     const arrivals: StopArrival[] = data.data;
 
     if (arrivals.length === 0) {
-        return emptyState(dataUpdatedAt);
+        // A refresh may have failed since the empty list arrived; say so instead of looking current
+        return emptyState(dataUpdatedAt, !!error);
     }
 
     const sortedData = [...arrivals].sort(compareBuses);
