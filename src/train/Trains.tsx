@@ -178,7 +178,8 @@ function Trains(props: TrainsProps) {
     );
 
     if (isLoading) {
-        return <ArrivalCardsSkeleton />;
+        // One card: lines like Logan Square only ever show one, and a card that vanishes is less jarring than one that pops in
+        return <ArrivalCardsSkeleton cards={1} />;
     }
 
     if (error) {
