@@ -31,12 +31,24 @@ export default function UpdatedStatus({updatedAt, isFetching, sx}: UpdatedStatus
         // The tick lives here so only this label re-renders every second, not the whole arrivals list.
         const id = window.setInterval(() => setNow(Date.now()), 1000);
 
-        return () => window.clearInterval(id);
+        // Timers are throttled or frozen while the window is hidden or the Mac sleeps, so catch up as soon as it's back
+        const catchUp = () => setNow(Date.now());
+
+        document.addEventListener('visibilitychange', catchUp);
+
+        return () => {
+            window.clearInterval(id);
+
+            document.removeEventListener('visibilitychange', catchUp);
+        };
     }, []);
 
     const age = now - updatedAt;
 
     const stale = updatedAt > 0 && age > STALE_AFTER_MS;
+
+    // Coming back to a hidden window, the data is old but a refresh is already running, so don't call it out of date
+    const refreshing = stale && isFetching;
 
     const exactTime = updatedAt
         ? new Date(updatedAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false})
@@ -49,9 +61,9 @@ export default function UpdatedStatus({updatedAt, isFetching, sx}: UpdatedStatus
                 <Typography
                     variant="caption"
                     title={exactTime ? `Last updated at ${exactTime}` : undefined}
-                    sx={{color: stale ? '#ffb74d' : '#555', fontVariantNumeric: 'tabular-nums'}}
+                    sx={{color: stale && !refreshing ? '#ffb74d' : '#555', fontVariantNumeric: 'tabular-nums'}}
                 >
-                    {stale ? 'Out of date · ' : ''}Updated {formatAge(age)}
+                    {refreshing ? 'Updating…' : `${stale ? 'Out of date · ' : ''}Updated ${formatAge(age)}`}
                 </Typography>
             )}
         </Box>
