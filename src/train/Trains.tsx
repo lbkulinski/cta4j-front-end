@@ -53,7 +53,8 @@ function getTable(arrivals: StationArrival[]) {
                                 {route}
                             </Typography>
                         </Box>
-                        <Box sx={{ display: 'flex' }}>
+                        {/* Four or more destinations wrap into two columns: the page is at most 36rem wide, so four columns are too narrow to read */}
+                        <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${destinations.length >= 4 ? 2 : destinations.length}, minmax(0, 1fr))` }}>
                             {destinations.map(({ destination, arrivals: destArrivals }, i) => {
                                 const [first, ...allRest] = destArrivals;
                                 const rest = allRest.slice(0, 2);
@@ -61,10 +62,12 @@ function getTable(arrivals: StationArrival[]) {
                                 const firstLabel = firstEta <= 1 ? 'Due' : `${first.scheduled ? '~' : ''}${firstEta} min`;
                                 const firstColor = first.approaching ? '#4caf50' : first.delayed ? '#f44336' : first.scheduled ? '#90caf9' : '#e5e5e5';
                                 const statusSuffix = first.approaching ? ', Approaching' : first.delayed ? ', Delayed' : first.scheduled ? ', Scheduled' : '';
-                                const compact = destinations.length >= 3;
+                                const compact = destinations.length === 3;
+                                const twoByTwo = destinations.length >= 4;
+                                const divider = '1px solid #2a2a2a';
 
                                 return (
-                                    <Box key={destination} sx={{ flex: 1, px: compact ? { xs: 0.75, sm: 1.5 } : 1.5, py: compact ? { xs: 1, sm: 1.5 } : 1.5, borderLeft: i > 0 ? '1px solid #2a2a2a' : undefined }}>
+                                    <Box key={destination} sx={{ flex: 1, px: compact ? { xs: 0.75, sm: 1.5 } : 1.5, py: compact ? { xs: 1, sm: 1.5 } : 1.5, borderLeft: (twoByTwo ? i % 2 === 1 : i > 0) ? divider : undefined, borderTop: twoByTwo && i >= 2 ? divider : undefined, gridColumn: twoByTwo && destinations.length % 2 === 1 && i === destinations.length - 1 ? '1 / -1' : undefined }}>
                                         <Typography variant="body2" sx={{ color: '#fff', mb: 0.5, fontSize: compact ? { xs: '0.7rem', sm: '0.875rem' } : undefined }}>
                                             {destination}
                                         </Typography>
