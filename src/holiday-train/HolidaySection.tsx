@@ -1,4 +1,4 @@
-import {Box, Button, Paper, Skeleton, Typography} from '@mui/material';
+import {Box, Button, Link, Paper, Skeleton, Typography} from '@mui/material';
 import {ReactNode, useState} from 'react';
 import UpdatedStatus from '../UpdatedStatus.tsx';
 
@@ -33,6 +33,8 @@ function HolidayNotice({vehicle, loading}: { vehicle: string; loading: boolean }
     const wrap = (node: ReactNode, variant: 'text' | 'circular' = 'text') =>
         loading ? <Skeleton variant={variant} sx={{mx: 'auto', '@media (prefers-reduced-motion: reduce)': {animation: 'none'}}}>{node}</Skeleton> : node;
 
+    const scheduleUrl = `https://www.transitchicago.com/holidayfleet/#${vehicle.toLowerCase()}_schedule`;
+
     return (
         <Paper
             {...(loading ? {role: 'status', 'aria-label': 'Loading arrivals'} : {})}
@@ -48,7 +50,11 @@ function HolidayNotice({vehicle, loading}: { vehicle: string; loading: boolean }
                 )}
                 {wrap(
                     <Typography variant="body2" sx={{color: 'text.secondary', mt: 0.5}}>
-                        It isn't running right now. Check back during the holiday season!
+                        It isn't running right now. See the{' '}
+                        <Link href={scheduleUrl} target="_blank" rel="noopener noreferrer" sx={{color: '#90caf9'}}>
+                            {vehicle.toLowerCase()} schedule
+                        </Link>
+                        !
                     </Typography>
                 )}
             </Box>
