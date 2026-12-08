@@ -49,12 +49,10 @@ function HolidayNotice({vehicle, loading}: { vehicle: string; loading: boolean }
                     </Typography>
                 )}
                 {wrap(
-                    <Typography variant="body2" sx={{color: 'text.secondary', mt: 0.5}}>
-                        It isn't running right now. See the{' '}
+                    <Typography variant="body2" sx={{mt: 0.5}}>
                         <Link href={scheduleUrl} target="_blank" rel="noopener noreferrer" sx={{color: '#90caf9'}}>
-                            {vehicle.toLowerCase()} schedule
+                            View the {vehicle.toLowerCase()} schedule →
                         </Link>
-                        !
                     </Typography>
                 )}
             </Box>
