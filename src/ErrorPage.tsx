@@ -22,6 +22,18 @@ export default function ErrorPage() {
     const title = is404 ? "404" : "Oops!";
 
     useDocumentMetadata(`cta4j — ${title}`, 'https://cta4j.com/');
+
+    // The host answers every unknown path with the app shell and a 200, so tell Google these aren't real pages
+    useEffect(() => {
+        const robots = document.createElement('meta');
+        robots.name = 'robots';
+        robots.content = 'noindex';
+        document.head.appendChild(robots);
+        return () => {
+            robots.remove();
+        };
+    }, []);
+
     const message = is404
         ? "Page not found."
         : isRouteErrorResponse(error)
