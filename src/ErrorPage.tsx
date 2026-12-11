@@ -22,6 +22,17 @@ export default function ErrorPage() {
     const title = is404 ? "404" : "Oops!";
 
     useDocumentMetadata(`cta4j — ${title}`, 'https://cta4j.com/');
+
+    useEffect(() => {
+        const robots = document.createElement('meta');
+        robots.name = 'robots';
+        robots.content = 'noindex';
+        document.head.appendChild(robots);
+        return () => {
+            robots.remove();
+        };
+    }, []);
+
     const message = is404
         ? "Page not found."
         : isRouteErrorResponse(error)
