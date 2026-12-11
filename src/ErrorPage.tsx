@@ -23,7 +23,6 @@ export default function ErrorPage() {
 
     useDocumentMetadata(`cta4j — ${title}`, 'https://cta4j.com/');
 
-    // The host answers every unknown path with the app shell and a 200, so tell Google these aren't real pages
     useEffect(() => {
         const robots = document.createElement('meta');
         robots.name = 'robots';
