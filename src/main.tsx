@@ -14,7 +14,7 @@ import BusApp from "./bus/BusApp.tsx";
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {AxiosError, isAxiosError} from "axios";
 import HolidayApp from "./holiday-train/HolidayApp.tsx";
-import ErrorPage from "./ErrorPage.tsx";
+import ErrorPage, {ErrorView} from "./ErrorPage.tsx";
 import {legacyBuses, legacyHoliday, legacyHome, legacyTrains} from "./legacyRedirects.ts";
 
 const rollbarConfig = {
@@ -120,7 +120,7 @@ const queryClient = new QueryClient({
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <React.StrictMode>
         <Provider config={rollbarConfig}>
-            <ErrorBoundary fallbackUI={() => <ErrorPage />}>
+            <ErrorBoundary fallbackUI={({error}) => <ErrorView error={error} />}>
                 <ThemeProvider theme={darkTheme}>
                     <CssBaseline />
                     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
