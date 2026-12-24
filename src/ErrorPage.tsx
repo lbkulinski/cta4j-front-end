@@ -3,7 +3,6 @@ import { useRouteError, isRouteErrorResponse, Link } from 'react-router-dom';
 import { useRollbar } from '@rollbar/react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import useDocumentMetadata from './useDocumentMetadata.ts';
 
 export default function ErrorPage() {
     const error = useRouteError();
@@ -21,17 +20,27 @@ export default function ErrorPage() {
 
     const title = is404 ? "404" : "Oops!";
 
-    useDocumentMetadata(`cta4j — ${title}`, 'https://cta4j.com/');
-
     useEffect(() => {
+        const previousTitle = document.title;
+        document.title = `cta4j — ${title}`;
+
+        // An error page must not claim to be a copy of the home page, so drop the canonical while it is shown
+        const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+        const canonicalParent = canonical?.parentNode ?? null;
+        canonical?.remove();
+
         const robots = document.createElement('meta');
         robots.name = 'robots';
         robots.content = 'noindex';
         document.head.appendChild(robots);
         return () => {
+            document.title = previousTitle;
             robots.remove();
+            if (canonical && canonicalParent) {
+                canonicalParent.appendChild(canonical);
+            }
         };
-    }, []);
+    }, [title]);
 
     const message = is404
         ? "Page not found."
