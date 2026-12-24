@@ -43,13 +43,15 @@ export function ErrorView({ error }: { error: unknown }) {
 
     return (
         <Box
-            display="flex"
-            flexDirection="column"
-            alignItems="center"
-            justifyContent="center"
-            flex={1}
-            textAlign="center"
-            gap={2}
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flex: 1,
+                textAlign: 'center',
+                gap: 2,
+            }}
         >
             <Typography variant="h4" component="h1">
                 {title}
