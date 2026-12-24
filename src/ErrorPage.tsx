@@ -1,21 +1,14 @@
 import { useEffect } from 'react';
-import { useRouteError, isRouteErrorResponse, Link } from 'react-router-dom';
+import { useRouteError, isRouteErrorResponse } from 'react-router-dom';
 import { useRollbar } from '@rollbar/react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
-export default function ErrorPage() {
-    const error = useRouteError();
-
-    const rollbar = useRollbar();
-
-    // React Router catches render errors before Rollbar's boundary sees them, so report them here
-    useEffect(() => {
-        if (error && !isRouteErrorResponse(error)) {
-            rollbar.error(error as Error);
-        }
-    }, [error, rollbar]);
-
+/**
+ * The error page itself. It does not use any router hooks, so it can also be rendered by the top-level error boundary,
+ * which sits outside the router.
+ */
+export function ErrorView({ error }: { error: unknown }) {
     const is404 = !error || (isRouteErrorResponse(error) && error.status === 404);
 
     const title = is404 ? "404" : "Oops!";
@@ -50,13 +43,15 @@ export default function ErrorPage() {
 
     return (
         <Box
-            display="flex"
-            flexDirection="column"
-            alignItems="center"
-            justifyContent="center"
-            flex={1}
-            textAlign="center"
-            gap={2}
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flex: 1,
+                textAlign: 'center',
+                gap: 2,
+            }}
         >
             <Typography variant="h4" component="h1">
                 {title}
@@ -65,8 +60,23 @@ export default function ErrorPage() {
                 {message}
             </Typography>
             <Typography variant="body2">
-                <Link to="/" style={{ color: '#c60c30' }}>Go home</Link>
+                <a href="/" style={{ color: '#c60c30' }}>Go home</a>
             </Typography>
         </Box>
     );
+}
+
+export default function ErrorPage() {
+    const error = useRouteError();
+
+    const rollbar = useRollbar();
+
+    // React Router catches render errors before Rollbar's boundary sees them, so report them here
+    useEffect(() => {
+        if (error && !isRouteErrorResponse(error)) {
+            rollbar.error(error as Error);
+        }
+    }, [error, rollbar]);
+
+    return <ErrorView error={error} />;
 }
