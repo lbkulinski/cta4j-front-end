@@ -1,5 +1,7 @@
 /trains         /        301
 /holiday-train  /holiday  301
 /holiday-train.html  /holiday  301
+/trains.html  /  301
+/buses.html  /buses  301
 /security.txt   /.well-known/security.txt  301
 /*              /index.html  200
