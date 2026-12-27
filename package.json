@@ -22,7 +22,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",
-    "rollbar": "^2.26.1"
+    "rollbar": "^4.2.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
